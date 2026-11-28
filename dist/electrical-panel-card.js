@@ -4,7 +4,7 @@
  * Languages: English (default), Română, and Français (thanks to @Nono01360). Set `language: auto` to follow the Home Assistant language.
  * No external dependencies. License: MIT.
  */
-const VERSION = '1.0.5';
+const VERSION = '1.0.6';
 const SW = 108;   // latimea unui slot (unitati SVG)
 const MH = 200;   // inaltimea unui modul
 const SQ3 = Math.sqrt(3);
@@ -70,12 +70,13 @@ const I18N = {
     'ed.ent.switch': 'Switch entity (switch/light)', 'ed.ent.power': 'Consumption sensor (W)', 'ed.ent.power_total': 'Total power sensor',
     'ed.ent.energy': 'Energy sensor (kWh) – optional', 'ed.ent.voltage': 'Voltage sensor (V) – optional',
     'ed.ent.current': 'Current sensor (A) – optional', 'ed.ent.temp': 'Temperature sensor – optional',
+    'ed.ent.leak': 'Leakage current sensor (mA) – optional', 'ed.leak_yellow': 'Leakage – yellow threshold (mA)', 'ed.leak_red': 'Leakage – red threshold (mA)',
     'ed.ent.fault': 'Fault sensor – optional (breaker turns OrangeRed)', 'ed.fault_state': 'Fault active when state is… (empty = on)',
     'ed.fault_blink': 'Blink while a fault is active', 'ed.fault_blink_mod': 'Blink on fault', 'ed.blink.yes': 'Blink', 'ed.blink.no': 'Don\u2019t blink',
     'ed.fault_text': 'Show the fault message on the LCD', 'ed.fault_ok': 'States meaning "no fault" (comma-separated, optional)',
     'ed.fault_attr': 'Attribute holding the fault code (optional)', 'ed.fault_map': 'Fault messages (one per line: code = text)',
     'fault.generic': 'Fault', 'fault.code': 'Error {c}',
-    'ed.sensors_hint': 'Voltage, current and temperature show on the LCD only when set. Without a consumption sensor, power is computed as voltage × current (1P/2P only).',
+    'ed.sensors_hint': 'Voltage, current, temperature and leakage current show on the LCD only when set. Without a consumption sensor, power is computed as voltage × current (1P/2P only).',
     'ed.hint.rated': 'Rated power: {kw} kW ({k}{v} V × {a} A) · yellow from {y} W · red from {r} W',
     'ed.hint.manual': 'Max power: {m} W (set the current rating to compute it automatically) · yellow from {y} W · red from {r} W',
     'ed.max_over': 'Max consumption (W) – override', 'ed.yellow': 'Yellow threshold (W)', 'ed.red': 'Red threshold (W)',
@@ -117,12 +118,13 @@ const I18N = {
     'ed.ent.switch': 'Entitate comutare (switch/light)', 'ed.ent.power': 'Senzor consum (W)', 'ed.ent.power_total': 'Senzor putere totală',
     'ed.ent.energy': 'Senzor energie (kWh) – opțional', 'ed.ent.voltage': 'Senzor tensiune (V) – opțional',
     'ed.ent.current': 'Senzor curent (A) – opțional', 'ed.ent.temp': 'Senzor temperatură – opțional',
+    'ed.ent.leak': 'Senzor curent de scurgere (mA) – opțional', 'ed.leak_yellow': 'Scurgere – prag galben (mA)', 'ed.leak_red': 'Scurgere – prag roșu (mA)',
     'ed.ent.fault': 'Senzor defect – opțional (siguranța devine OrangeRed)', 'ed.fault_state': 'Defect activ când starea este… (gol = on)',
     'ed.fault_blink': 'Pâlpâie cât timp există un defect', 'ed.fault_blink_mod': 'Pâlpâire la defect', 'ed.blink.yes': 'Pâlpâie', 'ed.blink.no': 'Nu pâlpâi',
     'ed.fault_text': 'Afișează mesajul de defect pe LCD', 'ed.fault_ok': 'Stări care înseamnă „fără defect” (separate prin virgulă, opțional)',
     'ed.fault_attr': 'Atribut cu codul de defect (opțional)', 'ed.fault_map': 'Mesaje de defect (câte unul pe linie: cod = text)',
     'fault.generic': 'Defect', 'fault.code': 'Eroare {c}',
-    'ed.sensors_hint': 'Tensiunea, curentul și temperatura apar în LCD doar dacă sunt setate. Fără senzor de consum, puterea se calculează din tensiune × curent (doar la 1P/2P).',
+    'ed.sensors_hint': 'Tensiunea, curentul, temperatura și curentul de scurgere apar în LCD doar dacă sunt setate. Fără senzor de consum, puterea se calculează din tensiune × curent (doar la 1P/2P).',
     'ed.hint.rated': 'Putere nominală: {kw} kW ({k}{v} V × {a} A) · galben de la {y} W · roșu de la {r} W',
     'ed.hint.manual': 'Putere maximă: {m} W (setează amperajul ca să se calculeze automat) · galben de la {y} W · roșu de la {r} W',
     'ed.max_over': 'Consum maxim (W) – suprascrie', 'ed.yellow': 'Prag galben (W)', 'ed.red': 'Prag roșu (W)',
@@ -164,12 +166,13 @@ const I18N = {
     'ed.ent.switch': 'Entité de commutation (switch/light)', 'ed.ent.power': 'Capteur de consommation (W)', 'ed.ent.power_total': 'Capteur de puissance totale',
     'ed.ent.energy': 'Capteur d\u2019énergie (kWh) – facultatif', 'ed.ent.voltage': 'Capteur de tension (V) – facultatif',
     'ed.ent.current': 'Capteur d\u2019intensité (A) – facultatif', 'ed.ent.temp': 'Capteur de température – facultatif',
+    'ed.ent.leak': 'Capteur de courant de fuite (mA) – facultatif', 'ed.leak_yellow': 'Fuite – seuil jaune (mA)', 'ed.leak_red': 'Fuite – seuil rouge (mA)',
     'ed.ent.fault': 'Capteur de défaut – facultatif (le disjoncteur devient rouge orangé)', 'ed.fault_state': 'Défaut actif quand l\u2019état est… (vide = on)',
     'ed.fault_blink': 'Clignoter tant qu\u2019un défaut est actif', 'ed.fault_blink_mod': 'Clignotement en cas de défaut', 'ed.blink.yes': 'Clignoter', 'ed.blink.no': 'Ne pas clignoter',
     'ed.fault_text': 'Afficher le message de défaut sur le LCD', 'ed.fault_ok': 'États signifiant « aucun défaut » (séparés par des virgules, facultatif)',
     'ed.fault_attr': 'Attribut contenant le code de défaut (facultatif)', 'ed.fault_map': 'Messages de défaut (un par ligne : code = texte)',
     'fault.generic': 'Défaut', 'fault.code': 'Erreur {c}',
-    'ed.sensors_hint': 'La tension, l\u2019intensité et la température s\u2019affichent sur le LCD uniquement si elles sont définies. Sans capteur de consommation, la puissance est calculée par tension × intensité (1P/2P uniquement).',
+    'ed.sensors_hint': 'La tension, l\u2019intensité, la température et le courant de fuite s\u2019affichent sur le LCD uniquement si elles sont définies. Sans capteur de consommation, la puissance est calculée par tension × intensité (1P/2P uniquement).',
     'ed.hint.rated': 'Puissance nominale : {kw} kW ({k}{v} V × {a} A) · jaune dès {y} W · rouge dès {r} W',
     'ed.hint.manual': 'Puissance max. : {m} W (définissez le calibre en ampères pour la calculer automatiquement) · jaune dès {y} W · rouge dès {r} W',
     'ed.max_over': 'Consommation max. (W) – remplacement', 'ed.yellow': 'Seuil jaune (W)', 'ed.red': 'Seuil rouge (W)',
@@ -270,7 +273,12 @@ function resolveModule(m, cfgMax) {
   r._V = V; r._amps = amps; r._k = k; r._showSpec = !!m.voltage && r.type !== 'meter';
   r._hasVA = !!(m.voltage_sensor || m.current_sensor);
   r._hasT = !!m.temp_sensor;
-  r._lines = (r._hasVA ? 1 : 0) + (r._hasT ? 1 : 0);
+  r._hasL = !!m.leak_sensor;
+  r._hasTL = r._hasT || r._hasL;          // temperature and leakage share the second sensor line
+  r._lines = (r._hasVA ? 1 : 0) + (r._hasTL ? 1 : 0);
+  const sens = parseFloat(m.sensitivity) || 0;
+  r._lyel = parseFloat(m.leak_yellow) || (sens ? 0.5 * sens : 15);
+  r._lred = parseFloat(m.leak_red) || (sens ? 0.8 * sens : 30);
   const max = parseFloat(m.max) || (amps ? Math.round(V * amps * k) : cfgMax);
   r._max = max;
   r._yel = parseFloat(m.yellow) || 0.6 * max;
@@ -410,7 +418,7 @@ function buildSvg(L, uid) {
       a(`<text class="lcdt" data-tw="${pw - 10}" x="${cx}" y="${ly + 21}" text-anchor="middle" font-family="monospace" font-size="${w > 150 ? 20 : 15}" font-weight="700" fill="${COL.on}">--</text>`);
       a(`<text class="lcde" x="${cx}" y="${ly + 33}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#9aa7a0"></text>`);
       a(`<text class="lcds" x="${cx}" y="${ly + 45}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="lv"></tspan><tspan class="lc"></tspan></text>`);
-      a(`<text class="lt" x="${cx}" y="${ly + 57}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#ffb27f"></text>`);
+      a(`<text class="lt" x="${cx}" y="${ly + 57}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="ltt" fill="#ffb27f"></tspan><tspan class="ll"></tspan></text>`);
       a(`<rect x="${x + 14}" y="${ly + lh - 5}" width="${pw - 12}" height="3" rx="1.5" fill="#fff" fill-opacity=".12"/>`);
       a(`<rect class="lcdb" x="${x + 14}" y="${ly + lh - 5}" width="0" height="3" rx="1.5" fill="${COL.on}" data-maxw="${pw - 12}"/>`);
     } else {
@@ -448,7 +456,7 @@ function buildSvg(L, uid) {
         a(`<rect x="${x + 14}" y="${ly + 17.5 + dy}" width="${pw - 12}" height="2.5" rx="1" fill="#fff" fill-opacity=".12"/>`);
         a(`<rect class="lcdb" x="${x + 14}" y="${ly + 17.5 + dy}" width="0" height="2.5" rx="1" fill="${COL.on}" data-maxw="${pw - 12}"/>`);
         if (m._hasVA) a(`<text class="lcds" x="${cx}" y="${ly + 32 + dy}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="lv"></tspan><tspan class="lc"></tspan></text>`);
-        if (m._hasT) a(`<text class="lt" x="${cx}" y="${ly + (m._hasVA ? 44 : 32) + dy}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#ffb27f"></text>`);
+        if (m._hasTL) a(`<text class="lt" x="${cx}" y="${ly + (m._hasVA ? 44 : 32) + dy}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="ltt" fill="#ffb27f"></tspan><tspan class="ll"></tspan></text>`);
       }
     }
     const mc = Math.floor(pw / (12 * 0.58));
@@ -572,7 +580,7 @@ class ElectricalPanelCard extends HTMLElement {
       this._refs[m.idx] = {
         m, knobs: [...g.querySelectorAll('.knob')], leds: [...g.querySelectorAll('.led')], ledgs: [...g.querySelectorAll('.ledg')],
         lcdt: g.querySelector('.lcdt'), lcde: g.querySelector('.lcde'), lcdb: g.querySelector('.lcdb'),
-        lv: g.querySelector('.lv'), lc: g.querySelector('.lc'), lt: g.querySelector('.lt'),
+        lv: g.querySelector('.lv'), lc: g.querySelector('.lc'), lt: g.querySelector('.lt'), ltt: g.querySelector('.ltt'), ll: g.querySelector('.ll'),
         body: g.querySelector('.body'), flt: g.querySelector('.flt'), tip: g.querySelector('.tip'), sig: null,
       };
       const hit = g.querySelector('.hit');
@@ -644,6 +652,18 @@ class ElectricalPanelCard extends HTMLElement {
     return { active: true, text, raw: parts.join(', ') };
   }
 
+  /** Leakage current in mA (accepts A, mA, µA sensors; unit-less values are taken as mA). */
+  _leakMa(entityId) {
+    const s = entityId && this._hass.states[entityId];
+    if (!s) return null;
+    const v = parseFloat(s.state);
+    if (isNaN(v)) return null;
+    const u = String(s.attributes.unit_of_measurement || 'mA');
+    if (u === 'A') return v * 1000;
+    if (u === 'µA' || u === 'μA' || u === 'uA') return v / 1000;
+    return v;
+  }
+
   _scaled(entityId, base) {
     const s = entityId && this._hass.states[entityId];
     if (!s) return null;
@@ -676,7 +696,8 @@ class ElectricalPanelCard extends HTMLElement {
       const css = m.current_sensor ? H.states[m.current_sensor] : null;
       const tss = m.temp_sensor ? H.states[m.temp_sensor] : null;
       const fss = m.fault_sensor ? H.states[m.fault_sensor] : null;
-      const sig = `${es ? es.state : '-'}|${ps ? ps.state : '-'}|${xs ? xs.state : '-'}|${vss ? vss.state : '-'}|${css ? css.state : '-'}|${tss ? tss.state : '-'}|${fss ? fss.state : '-'}`;
+      const lss = m.leak_sensor ? H.states[m.leak_sensor] : null;
+      const sig = `${es ? es.state : '-'}|${ps ? ps.state : '-'}|${xs ? xs.state : '-'}|${vss ? vss.state : '-'}|${css ? css.state : '-'}|${tss ? tss.state : '-'}|${fss ? fss.state : '-'}|${lss ? lss.state : '-'}`;
       if (sig === r.sig) return;
       r.sig = sig;
       const fi = this._faultInfo(fss, m);
@@ -731,16 +752,23 @@ class ElectricalPanelCard extends HTMLElement {
         r.lc.setAttribute('fill', ic);
         r.lc.setAttribute('dx', vVal !== null && iVal !== null ? 8 : 0);
       }
-      if (r.lt) {
+      if (r.ltt && r.ll) {
         const tv = tss ? parseFloat(tss.state) : NaN;
-        if (isNaN(tv)) r.lt.textContent = '';
+        if (isNaN(tv)) r.ltt.textContent = '';
         else {
           const u = tss.attributes.unit_of_measurement || '°C';
           const tc = u === '°F' ? (tv - 32) / 1.8 : u === 'K' ? tv - 273.15 : tv;
           const ty = parseFloat(m.temp_yellow) || 60, tr = parseFloat(m.temp_red) || 80;
-          r.lt.textContent = `${tv.toFixed(1)}${u}`;
-          r.lt.setAttribute('fill', tc >= tr ? COL.bad : tc >= ty ? COL.warn : '#ffb27f');
+          r.ltt.textContent = `${tv.toFixed(1)}${u}`;
+          r.ltt.setAttribute('fill', tc >= tr ? COL.bad : tc >= ty ? COL.warn : '#ffb27f');
         }
+        const lv = this._leakMa(m.leak_sensor);
+        if (lv === null) r.ll.textContent = '';
+        else {
+          r.ll.textContent = `${lv.toFixed(lv < 10 ? 1 : 0)}mA`;
+          r.ll.setAttribute('fill', lv >= m._lred ? COL.bad : lv >= m._lyel ? COL.warn : '#c9a0ff');
+        }
+        r.ll.setAttribute('dx', r.ltt.textContent && r.ll.textContent ? 8 : 0);
       }
       if (r.lcde) {
         r.lcde.textContent = xs && !isNaN(parseFloat(xs.state)) ? `${parseFloat(xs.state).toFixed(1)} ${xs.attributes.unit_of_measurement || 'kWh'}` : '';
@@ -1066,10 +1094,11 @@ class ElectricalPanelCardEditor extends HTMLElement {
         ? this._t('ed.hint.rated', { kw, k: r._k > 1 ? '√3 × ' : '', v: r._V, a: r._amps, y: Math.round(r._yel), r: Math.round(r._red) })
         : this._t('ed.hint.manual', { m: Math.round(r._max), y: Math.round(r._yel), r: Math.round(r._red) });
       if (ymax) { ymax._input.placeholder = String(Math.round(r._max)); yyel._input.placeholder = String(Math.round(r._yel)); yred._input.placeholder = String(Math.round(r._red)); }
+      if (lyel) { lyel._input.placeholder = String(Math.round(r._lyel * 10) / 10); lred._input.placeholder = String(Math.round(r._lred * 10) / 10); }
       const chip = this._chips[`${ri}-${mi}`]; if (chip) { chip.classList.add('sel'); this._fillChip(chip, m); }
     };
     const hint = el('div', { class: 'hint' });
-    let ymax, yyel, yred;
+    let ymax, yyel, yred, lyel, lred;
 
     // bara de actiuni
     box.append(el('div', { class: 'bar' },
@@ -1117,6 +1146,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
     ge.append(this._entity(this._t('ed.ent.voltage'), m.voltage_sensor, ['sensor'], (v) => { m.voltage_sensor = v; }));
     ge.append(this._entity(this._t('ed.ent.current'), m.current_sensor, ['sensor'], (v) => { m.current_sensor = v; }));
     ge.append(this._entity(this._t('ed.ent.temp'), m.temp_sensor, ['sensor'], (v) => { m.temp_sensor = v; }));
+    ge.append(this._entity(this._t('ed.ent.leak'), m.leak_sensor, ['sensor'], (v) => { m.leak_sensor = v; }));
     ge.append(this._entity(this._t('ed.ent.fault'), m.fault_sensor, ['binary_sensor', 'sensor', 'input_boolean', 'switch'], (v) => { m.fault_sensor = v; }));
     box.append(ge);
     box.append(el('div', { class: 'hint', text: this._t('ed.sensors_hint') }));
@@ -1130,6 +1160,9 @@ class ElectricalPanelCardEditor extends HTMLElement {
     gc.append(ymax, yyel, yred);
     gc.append(this._text(this._t('ed.t_yellow'), m.temp_yellow, (v) => { m.temp_yellow = v; }, { number: true, placeholder: '60' }));
     gc.append(this._text(this._t('ed.t_red'), m.temp_red, (v) => { m.temp_red = v; }, { number: true, placeholder: '80' }));
+    lyel = this._text(this._t('ed.leak_yellow'), m.leak_yellow, (v) => { m.leak_yellow = v; }, { number: true, min: 0 });
+    lred = this._text(this._t('ed.leak_red'), m.leak_red, (v) => { m.leak_red = v; }, { number: true, min: 0 });
+    gc.append(lyel, lred);
     gc.append(this._text(this._t('ed.fault_state'), m.fault_state, (v) => { m.fault_state = v; }, { placeholder: 'on' }));
     gc.append(this._text(this._t('ed.fault_ok'), Array.isArray(m.fault_ok) ? m.fault_ok.join(', ') : m.fault_ok, (v) => { m.fault_ok = v; }, { placeholder: 'normal, ok, 0' }));
     gc.append(this._text(this._t('ed.fault_attr'), m.fault_attribute, (v) => { m.fault_attribute = v; }, { placeholder: 'fault' }));

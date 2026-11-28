@@ -21,7 +21,8 @@ A realistic **electrical panel** card for Home Assistant. Your breakers, RCDs, m
 - 🔌 **Module models**: 1P / 2P / 3P / 4P circuit breakers, RCBO, 2P / 4P RCD, main switch, meter display, blank cover.
 - 🕹️ **Live handles**: the lever moves and the LED changes colour with the switch state (on / off / unavailable).
 - 📟 **LCD per module**: power (W / kW) or current (A), plus a usage bar that turns yellow / red.
-- ⚡ **Optional sensors** per module: voltage, current and temperature — shown only when set.
+- ⚡ **Optional sensors** per module: voltage, current, temperature and leakage current — shown only when set.
+- 🚨 **Fault indication**: with a fault sensor the breaker turns **OrangeRed** with a warning badge, the LCD shows a readable error message (known codes are translated; add your own), with optional blinking.
 - 🧮 **Automatic limits**: max power is computed from *voltage × current rating* (×√3 for 3-phase) — or set your own thresholds.
 - 🛡️ **Safety**: optional confirmation dialog before switching (globally or per breaker), read-only mode, long-press for details.
 - 🌍 **English (default), Romanian and French.** Force one with `language:` or use `language: auto` to follow your Home Assistant language.
@@ -97,6 +98,8 @@ rows:
         voltage_sensor: sensor.kitchen_voltage   # optional
         current_sensor: sensor.kitchen_current   # optional
         temp_sensor: sensor.kitchen_breaker_temp # optional
+        leak_sensor: sensor.kitchen_leakage      # optional (mA)
+        fault_sensor: sensor.kitchen_fault       # optional (e.g. a fault code/DP)
 ```
 
 ## Options
@@ -119,8 +122,8 @@ rows:
 | `fill_blanks` | `true` | Fill incomplete rails with blank covers. |
 | `readonly` | `false` | Tap opens details instead of switching. |
 | `confirm` | `false` | Ask for confirmation before switching (all breakers). |
-| `fault_blink` | `false` | Blink faulted breakers. |
-| `fault_text` | `true` | Show fault text. |
+| `fault_blink` | `false` | Blink breakers while their fault is active. |
+| `fault_text` | `true` | Show the fault message on the LCD while a fault is active. |
 
 ### Row
 
@@ -147,13 +150,19 @@ rows:
 | `rating` | Override the rating text. |
 | `max`, `yellow`, `red` | Override max power and warning thresholds (W). |
 | `temp_yellow`, `temp_red` | Temperature thresholds (°C). Default 60 / 80. |
+| `leak_sensor` | Optional leakage-current sensor (A, mA or µA). Shown in mA on the LCD. |
+| `leak_yellow`, `leak_red` | Leakage thresholds (mA). Default: 50 % / 80 % of `sensitivity` for RCD/RCBO, otherwise 15 / 30. |
+| `fault_sensor` | Optional fault sensor. While a fault is active the breaker turns OrangeRed, shows a warning badge and the LCD shows the message. |
+| `fault_state` | Exact state that means “fault” (otherwise see *How faults are detected*). |
+| `fault_ok` | Comma-separated states that mean “no fault” (e.g. `idle, normal`). |
+| `fault_attribute` | Read the fault code(s) from this attribute instead of the state. |
+| `fault_map` | Your own messages: `{ '4': Overload, short_circuit_alarm: Short circuit }`. |
+| `fault_blink` | `true` / `false` – override the card-level blinking. |
 | `display` | Override the LCD mode for this module. |
 | `handle_color` | Lever colour (hex). |
 | `tap_action` | `toggle` (default), `more-info` or `none`. |
 | `confirm` | `true` / `false` – override the card-level confirmation. |
 | `confirm_off` | `true` – ask only when turning **off**. |
-| `fault_sensor` / `fault_state`| Optional fault sensor per module. |
-| `fault_ok` / `fault_attribute` / `fault_map` / `fault_text` | Fault codes: any non-ok value of a sensor is a fault. |
 
 ### Models
 
@@ -173,6 +182,14 @@ rows:
 - **Voltage** turns yellow at ±10 % and red at ±15 % from nominal.
 - **Current** turns yellow at 80 % and red at 100 % of `amps`.
 - **Temperature** turns yellow at 60 °C and red at 80 °C by default (°F and K sensors are converted).
+- **Leakage current** turns yellow at 50 % and red at 80 % of the RCD/RCBO `sensitivity` (15 / 30 mA without one). Temperature and leakage share the second LCD line.
+
+### How faults are detected
+
+- `binary_sensor`, `input_boolean`, `switch`: a fault when the state is `on`, `true`, `fault`, `problem`, `tripped`, `alarm` or `triggered`.
+- `sensor`, `text`, `select`: **any value that is not “ok”** is a fault. “Ok” values: empty, `none`, `normal`, `ok`, `off`, `false`, `no`, `clear`, `0`.
+- Override with `fault_state` (exact match) or `fault_ok` (your list of “no fault” states). `unavailable` / `unknown` never count as a fault.
+- **Message**: your `fault_map` first, then built-in translations of common codes (e.g. `short_circuit_alarm`, `overload_alarm`, `ov_cr`, `leakagecurr_alarm`, `miss_phase_alarm` – EN/RO/FR), then a numeric code as “Error N”, otherwise the code itself, prettified. Several codes (comma-separated or in `fault_attribute`) are joined with “·”. The tooltip shows the raw code.
 - Without a power sensor, **1P/2P** modules compute power as *voltage sensor × current sensor*.
 - Rows where any module has extra sensors get a taller LCD; content is vertically centred.
 

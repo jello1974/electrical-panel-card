@@ -21,7 +21,8 @@ Card pentru Home Assistant care desenează un **tablou electric realist**: sigur
 - 🔌 **Modele de module**: siguranțe automate 1P / 2P / 3P / 4P, RCBO, diferențial 2P / 4P, întrerupător general, contor, capac gol.
 - 🕹️ **Manete în timp real**: maneta se mută, iar LED-ul își schimbă culoarea după starea comutatorului (pornit / oprit / indisponibil).
 - 📟 **LCD pe fiecare modul**: putere (W / kW) sau curent (A), plus o bară de încărcare care devine galbenă / roșie.
-- ⚡ **Senzori opționali** pe modul: tensiune, curent și temperatură — apar doar dacă sunt setați.
+- ⚡ **Senzori opționali** pe modul: tensiune, curent, temperatură și curent de scurgere — apar doar dacă sunt setați.
+- 🚨 **Indicare defect**: cu un senzor de defect, siguranța devine **OrangeRed** cu un triunghi de avertizare, LCD-ul afișează un mesaj de eroare ușor de înțeles (codurile cunoscute sunt traduse; le poți adăuga pe ale tale), cu pâlpâire opțională.
 - 🧮 **Limite automate**: puterea maximă se calculează din *tensiune × amperaj* (×√3 la trifazat) — sau îți setezi propriile praguri.
 - 🛡️ **Siguranță**: fereastră de confirmare înainte de comutare (global sau per siguranță), mod doar citire, apăsare lungă pentru detalii.
 - 🌍 **Engleză (implicit), română și franceză.** Alegi limba cu `language:` sau folosești `language: auto` ca să urmeze limba din Home Assistant.
@@ -97,6 +98,8 @@ rows:
         voltage_sensor: sensor.tensiune_bucatarie   # opțional
         current_sensor: sensor.curent_bucatarie     # opțional
         temp_sensor: sensor.temperatura_siguranta   # opțional
+        leak_sensor: sensor.curent_scurgere         # opțional (mA)
+        fault_sensor: sensor.defect_siguranta       # opțional (ex. codul de eroare / DP)
 ```
 
 ## Opțiuni
@@ -119,8 +122,8 @@ rows:
 | `fill_blanks` | `true` | Completează șinele incomplete cu capace goale. |
 | `readonly` | `false` | Atingerea deschide detaliile în loc să comute. |
 | `confirm` | `false` | Cere confirmare înainte de comutare (toate siguranțele). |
-| `fault_blink` | `false` |  Semnalizeaza animat sigurantele cu probleme. |
-| `fault_text` | `true` |  Arata text pentru eroare.  |
+| `fault_blink` | `false` | Siguranțele cu defect activ pâlpâie. |
+| `fault_text` | `true` | Afișează mesajul de defect pe LCD cât timp defectul e activ. |
 
 ### Rând
 
@@ -147,13 +150,19 @@ rows:
 | `rating` | Suprascrie textul de amperaj. |
 | `max`, `yellow`, `red` | Suprascriu puterea maximă și pragurile de avertizare (W). |
 | `temp_yellow`, `temp_red` | Praguri de temperatură (°C). Implicit 60 / 80. |
+| `leak_sensor` | Senzor opțional de curent de scurgere (A, mA sau µA). Apare în mA pe LCD. |
+| `leak_yellow`, `leak_red` | Praguri pentru scurgere (mA). Implicit: 50 % / 80 % din `sensitivity` la RCD/RCBO, altfel 15 / 30. |
+| `fault_sensor` | Senzor opțional de defect. Cât timp defectul e activ, siguranța devine OrangeRed, are un triunghi de avertizare, iar LCD-ul arată mesajul. |
+| `fault_state` | Starea exactă care înseamnă „defect” (altfel vezi *Cum se detectează defectele*). |
+| `fault_ok` | Stări (separate prin virgulă) care înseamnă „fără defect”, ex. `idle, normal`. |
+| `fault_attribute` | Citește codul/codurile de defect din acest atribut, nu din stare. |
+| `fault_map` | Mesajele tale: `{ '4': Suprasarcină, short_circuit_alarm: Scurtcircuit }`. |
+| `fault_blink` | `true` / `false` – suprascrie pâlpâirea de la nivel de card. |
 | `display` | Suprascrie modul LCD pentru acest modul. |
 | `handle_color` | Culoarea manetei (hex). |
 | `tap_action` | `toggle` (implicit), `more-info` sau `none`. |
 | `confirm` | `true` / `false` – suprascrie confirmarea de la nivel de card. |
 | `confirm_off` | `true` – întreabă doar la **oprire**. |
-| `fault_sensor` / `fault_state`|  Optional fault sensor pentru fiecare modul. |
-| `fault_ok` / `fault_attribute` / `fault_map` / `fault_text` |  Coduri de eroare:  orice valoare non OK reprezinta eroare. |
 
 ### Modele
 
@@ -173,6 +182,14 @@ rows:
 - **Tensiunea** devine galbenă la ±10 % și roșie la ±15 % față de nominal.
 - **Curentul** devine galben la 80 % și roșu la 100 % din `amps`.
 - **Temperatura** devine galbenă la 60 °C și roșie la 80 °C implicit (senzorii în °F și K se convertesc).
+- **Curentul de scurgere** devine galben la 50 % și roșu la 80 % din `sensitivity` al RCD/RCBO (15 / 30 mA fără). Temperatura și scurgerea împart al doilea rând din LCD.
+
+### Cum se detectează defectele
+
+- `binary_sensor`, `input_boolean`, `switch`: defect când starea e `on`, `true`, `fault`, `problem`, `tripped`, `alarm` sau `triggered`.
+- `sensor`, `text`, `select`: **orice valoare care nu e „ok”** e defect. Valori „ok”: gol, `none`, `normal`, `ok`, `off`, `false`, `no`, `clear`, `0`.
+- Se poate schimba cu `fault_state` (potrivire exactă) sau `fault_ok` (lista ta de stări „fără defect”). `unavailable` / `unknown` nu înseamnă niciodată defect.
+- **Mesajul**: întâi `fault_map` al tău, apoi traduceri integrate pentru coduri uzuale (ex. `short_circuit_alarm`, `overload_alarm`, `ov_cr`, `leakagecurr_alarm`, `miss_phase_alarm` – EN/RO/FR), apoi un cod numeric ca „Eroare N”, altfel codul însuși, curățat. Mai multe coduri (separate prin virgulă sau în `fault_attribute`) se unesc cu „·”. Tooltip-ul arată codul brut.
 - Fără senzor de putere, modulele **1P/2P** calculează puterea ca *senzor tensiune × senzor curent*.
 - Rândurile în care cel puțin un modul are senzori suplimentari au LCD mai înalt; conținutul se centrează vertical.
 

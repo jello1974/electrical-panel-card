@@ -1,7 +1,13 @@
 # Changelog
 
+## 1.0.6
+- **Leakage current sensor** (`leak_sensor`, `leak_yellow`, `leak_red`): shown in mA on the LCD (A, mA and µA sensors are converted); thresholds follow the RCD/RCBO `sensitivity` (50 % / 80 %) or 15 / 30 mA. Temperature and leakage share the second LCD line.
+- Translations for the new options (EN / RO / FR).
+
 ## 1.0.5
-- Fault codes: any non-ok value of a sensor is a fault; the LCD shows a readable message (known codes translated EN/RO/FR, fault_map for your own); tooltip with the raw code; options fault_ok, fault_attribute, fault_map, fault_text.
+- **Fault codes**: a fault sensor of type `sensor`/`text`/`select` (e.g. a Tuya fault DP) now works – any value that is not “ok” is a fault. The LCD shows a readable message (known codes translated EN/RO/FR; your own via `fault_map`), numeric codes as “Error N”, tooltip with the raw code.
+- New options: `fault_ok`, `fault_attribute`, `fault_map`, and `fault_text` (card level).
+- Note: for `sensor`-type fault sensors, any non-“ok” value is now a fault. If you used a sensor with values such as `idle`, list them in `fault_ok`.
 
 ## 1.0.4
 - Optional fault sensor per module (`fault_sensor`, `fault_state`): the breaker turns OrangeRed and shows a warning badge while the fault is active.
