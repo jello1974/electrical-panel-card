@@ -41,6 +41,10 @@ rows:
         voltage_sensor: sensor.living_voltage
         current_sensor: sensor.living_current
         temp_sensor: sensor.living_breaker_temperature
+        leak_sensor: sensor.living_leakage_current     # optional (mA)
+        fault_sensor: sensor.living_breaker_fault      # optional (fault code or on/off)
+        fault_map:                                     # optional: your own messages
+          '4': Overload
       - model: mcb2
         name: Heat pump
         entity: switch.heat_pump

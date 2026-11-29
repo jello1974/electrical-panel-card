@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+- Device auto-fill no longer disappears silently: when Home Assistant does not provide the device registry to the editor, it is now loaded through the websocket API; if that is not possible either, a message explains why.
+- The editor shows the card version at the bottom (`Electrical Panel Card v…`), which helps to check which file is actually loaded.
+
 ## 1.0.7
 - **Auto-fill from a device** (visual editor): pick a Home Assistant device for a module and the card fills the still-empty fields – switch, consumption, voltage, current, temperature, leakage current and fault sensors (and the name if it is empty or the default). Hidden entities, configuration switches (child lock, backlight…), threshold/limit sensors and apparent/reactive power are ignored; leakage current is told apart from normal current; meters get total power and total energy.
 - “Fill again (overwrite)” re-applies the device to fields that are already set. Custom names are never replaced.

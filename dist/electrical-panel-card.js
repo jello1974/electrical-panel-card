@@ -4,7 +4,7 @@
  * Languages: English (default), Română, and Français (thanks to @Nono01360). Set `language: auto` to follow the Home Assistant language.
  * No external dependencies. License: MIT.
  */
-const VERSION = '1.0.7';
+const VERSION = '1.0.8';
 const SW = 108;   // latimea unui slot (unitati SVG)
 const MH = 200;   // inaltimea unui modul
 const SQ3 = Math.sqrt(3);
@@ -77,6 +77,7 @@ const I18N = {
     'ed.fault_attr': 'Attribute holding the fault code (optional)', 'ed.fault_map': 'Fault messages (one per line: code = text)',
     'fault.generic': 'Fault', 'fault.code': 'Error {c}',
     'ed.device': 'Device – auto-fill entities', 'ed.device_ph': 'Type to search a device…', 'ed.dev.overwrite': 'Fill again (overwrite)',
+    'ed.dev.loading': 'Loading devices…', 'ed.dev.unavailable': 'Device auto-fill is unavailable: Home Assistant did not provide the device registry.',
     'ed.dev.filled': 'Filled from the device: {list}', 'ed.dev.nothing': 'Nothing to fill – entities already set, or none found on this device.',
     'ed.sensors_hint': 'Voltage, current, temperature and leakage current show on the LCD only when set. Without a consumption sensor, power is computed as voltage × current (1P/2P only).',
     'ed.hint.rated': 'Rated power: {kw} kW ({k}{v} V × {a} A) · yellow from {y} W · red from {r} W',
@@ -127,6 +128,7 @@ const I18N = {
     'ed.fault_attr': 'Atribut cu codul de defect (opțional)', 'ed.fault_map': 'Mesaje de defect (câte unul pe linie: cod = text)',
     'fault.generic': 'Defect', 'fault.code': 'Eroare {c}',
     'ed.device': 'Dispozitiv – completează automat entitățile', 'ed.device_ph': 'Scrie ca să cauți un dispozitiv…', 'ed.dev.overwrite': 'Completează din nou (suprascrie)',
+    'ed.dev.loading': 'Se încarcă dispozitivele…', 'ed.dev.unavailable': 'Completarea automată nu e disponibilă: Home Assistant nu a oferit registrul de dispozitive.',
     'ed.dev.filled': 'Completate din dispozitiv: {list}', 'ed.dev.nothing': 'Nimic de completat – entitățile sunt deja setate sau dispozitivul nu are entități potrivite.',
     'ed.sensors_hint': 'Tensiunea, curentul, temperatura și curentul de scurgere apar în LCD doar dacă sunt setate. Fără senzor de consum, puterea se calculează din tensiune × curent (doar la 1P/2P).',
     'ed.hint.rated': 'Putere nominală: {kw} kW ({k}{v} V × {a} A) · galben de la {y} W · roșu de la {r} W',
@@ -177,6 +179,7 @@ const I18N = {
     'ed.fault_attr': 'Attribut contenant le code de défaut (facultatif)', 'ed.fault_map': 'Messages de défaut (un par ligne : code = texte)',
     'fault.generic': 'Défaut', 'fault.code': 'Erreur {c}',
     'ed.device': 'Appareil – remplir automatiquement les entités', 'ed.device_ph': 'Tapez pour chercher un appareil…', 'ed.dev.overwrite': 'Remplir à nouveau (écraser)',
+    'ed.dev.loading': 'Chargement des appareils…', 'ed.dev.unavailable': 'Remplissage automatique indisponible : Home Assistant n\u2019a pas fourni le registre des appareils.',
     'ed.dev.filled': 'Rempli depuis l\u2019appareil : {list}', 'ed.dev.nothing': 'Rien à remplir – entités déjà définies ou aucune trouvée sur cet appareil.',
     'ed.sensors_hint': 'La tension, l\u2019intensité, la température et le courant de fuite s\u2019affichent sur le LCD uniquement si elles sont définies. Sans capteur de consommation, la puissance est calculée par tension × intensité (1P/2P uniquement).',
     'ed.hint.rated': 'Puissance nominale : {kw} kW ({k}{v} V × {a} A) · jaune dès {y} W · rouge dès {r} W',
@@ -1027,6 +1030,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
     root.append(el('style', { text: EDITOR_CSS }));
     root.append(this._general());
     this._config.rows.forEach((row, ri) => root.append(this._rowBox(row, ri)));
+    root.append(el('div', { class: 'hint', text: `Electrical Panel Card v${VERSION}` }));
     root.append(el('div', { class: 'bar' },
       el('button', { class: 'p', text: this._t('ed.add_row'), on: { click: () => {
         this._config.rows.push({ label: '', modules: [] });
@@ -1134,20 +1138,51 @@ class ElectricalPanelCardEditor extends HTMLElement {
   }
 
   /* ---------- auto-fill from a device ---------- */
-  _deviceLabel(id) {
-    const d = this._hass && this._hass.devices && this._hass.devices[id];
+  /** Registry data. Home Assistant normally provides it on `hass` (devices / entities / areas); when it does not,
+   *  it is loaded once through the websocket API (the editor is only available to administrators anyway). */
+  _registry() {
+    const h = this._hass;
+    if (!h) return null;
+    const ok = h.devices && h.entities && Object.keys(h.devices).length && Object.values(h.entities).some((e) => e.device_id);
+    if (ok) return { devices: h.devices, entities: h.entities, areas: h.areas || {}, states: h.states };
+    if (this._reg) return Object.assign({ states: h.states }, this._reg);
+    return null;
+  }
+
+  async _loadRegistry() {
+    if (this._regLoading || this._reg || this._regFailed) return;
+    if (!this._hass || !this._hass.callWS) { this._regFailed = true; return; }
+    this._regLoading = true;
+    try {
+      const [devs, ents, areas] = await Promise.all([
+        this._hass.callWS({ type: 'config/device_registry/list' }),
+        this._hass.callWS({ type: 'config/entity_registry/list' }),
+        this._hass.callWS({ type: 'config/area_registry/list' }).catch(() => []),
+      ]);
+      const devices = {}, entities = {}, areaMap = {};
+      devs.forEach((d) => { devices[d.id] = d; });
+      ents.forEach((e) => { entities[e.entity_id] = { entity_id: e.entity_id, device_id: e.device_id, entity_category: e.entity_category, hidden: !!e.hidden_by, translation_key: e.translation_key }; });
+      areas.forEach((a) => { areaMap[a.area_id] = a; });
+      this._reg = { devices, entities, areas: areaMap };
+    } catch (e) { this._regFailed = true; }
+    this._regLoading = false;
+    this._render();
+  }
+
+  _deviceLabel(id, reg) {
+    const d = reg && reg.devices && reg.devices[id];
     if (!d) return '';
-    const area = d.area_id && this._hass.areas && this._hass.areas[d.area_id] ? this._hass.areas[d.area_id].name : '';
+    const area = d.area_id && reg.areas && reg.areas[d.area_id] ? reg.areas[d.area_id].name : '';
     return `${d.name_by_user || d.name || id}${area ? ' · ' + area : ''}`;
   }
 
-  _deviceList() {
+  _deviceList(reg) {
     const ids = new Set();
-    Object.values(this._hass.entities || {}).forEach((e) => {
+    Object.values(reg.entities || {}).forEach((e) => {
       if (e.device_id && ['switch', 'sensor', 'binary_sensor'].includes(e.entity_id.split('.')[0])) ids.add(e.device_id);
     });
     const byLabel = {}, labels = [];
-    [...ids].map((id) => ({ id, label: this._deviceLabel(id) })).filter((x) => x.label).sort((a, b) => a.label.localeCompare(b.label)).forEach((x) => {
+    [...ids].map((id) => ({ id, label: this._deviceLabel(id, reg) })).filter((x) => x.label).sort((a, b) => a.label.localeCompare(b.label)).forEach((x) => {
       let l = x.label;
       if (byLabel[l]) l = `${l} (${x.id.slice(0, 4)})`;
       byLabel[l] = x.id; labels.push(l);
@@ -1156,12 +1191,14 @@ class ElectricalPanelCardEditor extends HTMLElement {
   }
 
   _applyDevice(m, deviceId, overwrite) {
+    const reg = this._registry();
+    if (!reg) return;
     const type = resolveModule(m, this._config.max).type;
-    const found = matchDeviceEntities(this._hass, deviceId, type);
+    const found = matchDeviceEntities(reg, deviceId, type);
     const filled = [];
     Object.keys(found).forEach((k) => { if (overwrite || !m[k]) { m[k] = found[k]; filled.push(k); } });
     const defaults = new Set(Object.values(I18N).flatMap((d) => [d['name.breaker'], d['name.rcd'], d['name.main'], d['name.meter']]));
-    const dev = this._hass.devices[deviceId];
+    const dev = reg.devices[deviceId];
     const devName = dev && (dev.name_by_user || dev.name);
     if (devName && (!m.name || defaults.has(m.name))) { m.name = devName; filled.push('name'); }
     this._devMsg = filled.length ? this._t('ed.dev.filled', { list: filled.join(', ') }) : this._t('ed.dev.nothing');
@@ -1169,10 +1206,17 @@ class ElectricalPanelCardEditor extends HTMLElement {
   }
 
   _devicePicker(m) {
-    const { labels, byLabel } = this._deviceList();
     const wrap = el('div', { class: 'devrow' });
+    const reg = this._registry();
+    if (!reg) {
+      const failed = this._regFailed || !this._hass.callWS;
+      if (!this._reg && !failed) this._loadRegistry();
+      wrap.append(el('div', { class: 'hint', text: this._t(failed ? 'ed.dev.unavailable' : 'ed.dev.loading') }));
+      return wrap;
+    }
+    const { labels, byLabel } = this._deviceList(reg);
     const inp = el('input', { class: 'dev', attrs: { type: 'text', placeholder: this._t('ed.device_ph'), list: 'devlist' } });
-    inp.value = m.device ? this._deviceLabel(m.device) : '';
+    inp.value = m.device ? this._deviceLabel(m.device, reg) : '';
     inp.addEventListener('change', () => {
       const id = byLabel[inp.value];
       if (id) { m.device = id; this._applyDevice(m, id, false); }
@@ -1250,7 +1294,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
     g.append(this._text(this._t('ed.slots'), m.slots, (v) => { m.slots = v; refresh(); }, { number: true, min: 1, placeholder: String(r0.slots) }));
     g.append(this._text(this._t('ed.rating'), m.rating, (v) => { m.rating = v; refresh(); }, { placeholder: r0._rating || this._t('ed.auto') }));
     box.append(g);
-    if (this._hass && this._hass.devices && this._hass.entities) box.append(this._devicePicker(m));
+    if (this._hass) box.append(this._devicePicker(m));
 
     // entitati
     const ge = el('div', { class: 'grid' });

@@ -41,6 +41,10 @@ rows:
         voltage_sensor: sensor.tensiune_living
         current_sensor: sensor.curent_living
         temp_sensor: sensor.temperatura_siguranta_living
+        leak_sensor: sensor.curent_scurgere_living      # opțional (mA)
+        fault_sensor: sensor.defect_siguranta_living    # opțional (cod de eroare sau on/off)
+        fault_map:                                      # opțional: mesajele tale
+          '4': Suprasarcină
       - model: mcb2
         name: Pompă de căldură
         entity: switch.pompa_caldura
