@@ -69,7 +69,7 @@ Dacă cardul nu apare încă în căutarea din HACS:
 1. La **Setări generale** alegi titlul, tema, limba, modul LCD și opțiunile.
 2. Adaugi un **rând**, îi dai o etichetă, apoi **+ Adaugă modul** și alegi un model.
 3. Apeși pe un modul din bandă ca să-l editezi: nume, amperaj, tensiune, curbă, entitatea de comutare, senzorul de consum, senzorii opționali de tensiune / curent / temperatură, pragurile.
-   Sfat: alege mai întâi **Dispozitivul** – cardul se uită la entitățile lui și le completează pe cele încă goale (comutare, putere, tensiune, curent, temperatură, curent de scurgere, defect și numele). **Completează din nou (suprascrie)** le înlocuiește și pe cele deja setate.
+   Sfat: nu trebuie să cauți dispozitivul – **alege orice entitate a lui** (de exemplu comutatorul), iar cardul găsește dispozitivul entității și completează câmpurile încă goale (comutare, putere, tensiune, curent, temperatură, curent de scurgere, defect și numele). Poți alege și direct un **Dispozitiv**. Butonul **Completează entitățile lipsă din acest dispozitiv** completează un modul existent (detectează dispozitivul din entitățile deja setate), iar **Completează din nou (suprascrie)** le înlocuiește și pe cele setate. Rezultatul arată ce s-a completat și ce nu s-a găsit.
 
 Totul se poate seta și în YAML — vezi [`examples/example.ro.yaml`](examples/example.ro.yaml).
 

@@ -4,7 +4,7 @@
  * Languages: English (default), Română, and Français (thanks to @Nono01360). Set `language: auto` to follow the Home Assistant language.
  * No external dependencies. License: MIT.
  */
-const VERSION = '1.0.8';
+const VERSION = '1.0.9';
 const SW = 108;   // latimea unui slot (unitati SVG)
 const MH = 200;   // inaltimea unui modul
 const SQ3 = Math.sqrt(3);
@@ -78,6 +78,7 @@ const I18N = {
     'fault.generic': 'Fault', 'fault.code': 'Error {c}',
     'ed.device': 'Device – auto-fill entities', 'ed.device_ph': 'Type to search a device…', 'ed.dev.overwrite': 'Fill again (overwrite)',
     'ed.dev.loading': 'Loading devices…', 'ed.dev.unavailable': 'Device auto-fill is unavailable: Home Assistant did not provide the device registry.',
+    'ed.dev.fill_missing': 'Fill missing entities from this device', 'ed.dev.detected': 'Detected device: {name}', 'ed.dev.missing': 'Not found on this device: {list}',
     'ed.dev.filled': 'Filled from the device: {list}', 'ed.dev.nothing': 'Nothing to fill – entities already set, or none found on this device.',
     'ed.sensors_hint': 'Voltage, current, temperature and leakage current show on the LCD only when set. Without a consumption sensor, power is computed as voltage × current (1P/2P only).',
     'ed.hint.rated': 'Rated power: {kw} kW ({k}{v} V × {a} A) · yellow from {y} W · red from {r} W',
@@ -129,6 +130,7 @@ const I18N = {
     'fault.generic': 'Defect', 'fault.code': 'Eroare {c}',
     'ed.device': 'Dispozitiv – completează automat entitățile', 'ed.device_ph': 'Scrie ca să cauți un dispozitiv…', 'ed.dev.overwrite': 'Completează din nou (suprascrie)',
     'ed.dev.loading': 'Se încarcă dispozitivele…', 'ed.dev.unavailable': 'Completarea automată nu e disponibilă: Home Assistant nu a oferit registrul de dispozitive.',
+    'ed.dev.fill_missing': 'Completează entitățile lipsă din acest dispozitiv', 'ed.dev.detected': 'Dispozitiv detectat: {name}', 'ed.dev.missing': 'Negăsite pe acest dispozitiv: {list}',
     'ed.dev.filled': 'Completate din dispozitiv: {list}', 'ed.dev.nothing': 'Nimic de completat – entitățile sunt deja setate sau dispozitivul nu are entități potrivite.',
     'ed.sensors_hint': 'Tensiunea, curentul, temperatura și curentul de scurgere apar în LCD doar dacă sunt setate. Fără senzor de consum, puterea se calculează din tensiune × curent (doar la 1P/2P).',
     'ed.hint.rated': 'Putere nominală: {kw} kW ({k}{v} V × {a} A) · galben de la {y} W · roșu de la {r} W',
@@ -180,6 +182,7 @@ const I18N = {
     'fault.generic': 'Défaut', 'fault.code': 'Erreur {c}',
     'ed.device': 'Appareil – remplir automatiquement les entités', 'ed.device_ph': 'Tapez pour chercher un appareil…', 'ed.dev.overwrite': 'Remplir à nouveau (écraser)',
     'ed.dev.loading': 'Chargement des appareils…', 'ed.dev.unavailable': 'Remplissage automatique indisponible : Home Assistant n\u2019a pas fourni le registre des appareils.',
+    'ed.dev.fill_missing': 'Compléter les entités manquantes depuis cet appareil', 'ed.dev.detected': 'Appareil détecté : {name}', 'ed.dev.missing': 'Introuvables sur cet appareil : {list}',
     'ed.dev.filled': 'Rempli depuis l\u2019appareil : {list}', 'ed.dev.nothing': 'Rien à remplir – entités déjà définies ou aucune trouvée sur cet appareil.',
     'ed.sensors_hint': 'La tension, l\u2019intensité, la température et le courant de fuite s\u2019affichent sur le LCD uniquement si elles sont définies. Sans capteur de consommation, la puissance est calculée par tension × intensité (1P/2P uniquement).',
     'ed.hint.rated': 'Puissance nominale : {kw} kW ({k}{v} V × {a} A) · jaune dès {y} W · rouge dès {r} W',
@@ -248,10 +251,15 @@ function faultLabel(code, lang, map) {
 }
 
 /* ---------- device auto-fill: pick the right entities of a Home Assistant device ---------- */
-const DEV_BAD = ['threshold', 'limit', 'max', 'min', 'setting', 'set_', 'target', 'rated', 'calibrat', 'offset', 'coefficient', 'ratio'];
+const DEV_BAD = ['threshold', 'limit', 'max', 'min', 'maximum', 'minimum', 'setting', 'target', 'rated', 'calibration', 'offset', 'coefficient', 'ratio', 'prag', 'limita'];
+const KW_LEAK = ['leak', 'residual', 'scurgere', 'fuite'];
+const KW_FAULT = ['fault', 'error', 'alarm', 'problem', 'tripped', 'defect', 'eroare', 'alarma', 'alarmă', 'erreur', 'défaut'];
+const KW_FAULT_STRONG = ['fault', 'defect', 'eroare', 'défaut'];
+const NUMERIC_DC = ['power', 'energy', 'voltage', 'current', 'temperature', 'apparent_power', 'reactive_power', 'power_factor', 'frequency', 'battery'];
 
 /** Looks at the entities of a device and returns the best match for every field the card can use:
- *  { entity, power, energy, voltage_sensor, current_sensor, leak_sensor, temp_sensor, fault_sensor } (only keys that were found). */
+ *  { entity, power, energy, voltage_sensor, current_sensor, leak_sensor, temp_sensor, fault_sensor } (only keys that were found).
+ *  Works on device class, unit, and (EN / RO / FR) keywords in the entity id / name / translation key. */
 function matchDeviceEntities(hass, deviceId, type) {
   const out = {};
   if (!hass || !deviceId || type === 'blank') return out;
@@ -259,40 +267,57 @@ function matchDeviceEntities(hass, deviceId, type) {
     .filter((e) => e.device_id === deviceId && !e.hidden && hass.states[e.entity_id])
     .map((e) => {
       const a = hass.states[e.entity_id].attributes || {};
+      const txt = `${e.entity_id} ${a.friendly_name || ''} ${e.translation_key || ''}`.toLowerCase();
       return {
         id: e.entity_id, dom: e.entity_id.split('.')[0], dc: a.device_class, unit: String(a.unit_of_measurement || ''), cat: e.entity_category,
-        txt: `${e.entity_id} ${a.friendly_name || ''} ${e.translation_key || ''}`.toLowerCase(),
+        txt, toks: txt.split(/[^a-z0-9ăâîșțşţéèêàç]+/).filter(Boolean),
       };
     });
   const has = (x, words) => words.some((w) => x.txt.includes(w));
+  const bad = (x) => DEV_BAD.some((w) => x.toks.includes(w));
+  const kind = (x) => {
+    if (x.dom !== 'sensor') return '';
+    if (x.dc === 'power' || ['W', 'kW', 'mW'].includes(x.unit)) return 'power';
+    if (x.dc === 'energy' || ['kWh', 'Wh', 'MWh'].includes(x.unit)) return 'energy';
+    if (x.dc === 'voltage' || ['V', 'mV', 'kV'].includes(x.unit)) return 'voltage';
+    if (x.dc === 'current' || ['A', 'mA', 'µA', 'μA'].includes(x.unit)) return 'current';
+    if (x.dc === 'temperature' || ['°C', '°F', 'K'].includes(x.unit)) return 'temperature';
+    return '';
+  };
   const best = (scorer) => {
     let pick = null, ps = -Infinity;
     info.forEach((x) => { const sc = scorer(x); if (sc !== null && (sc > ps || (sc === ps && pick && x.id < pick.id))) { pick = x; ps = sc; } });
     return pick ? pick.id : undefined;
   };
-  const isLeak = (x) => has(x, ['leak', 'residual']);
-  const numeric = ['power', 'energy', 'voltage', 'current', 'temperature', 'apparent_power', 'reactive_power', 'power_factor'];
   const set = (k, v) => { if (v) out[k] = v; };
+  const isLeak = (x) => has(x, KW_LEAK);
 
   if (type !== 'meter') {
-    set('entity', best((x) => (x.dom === 'switch' && x.cat !== 'config' && !has(x, ['child', 'lock', 'backlight', 'led', 'indicator', 'mode', 'alarm', 'buzzer', 'beep'])
-      ? 5 + (has(x, ['switch', 'relay', 'breaker']) ? 3 : 0) - (x.cat ? 2 : 0) : null)));
+    const sw = (dom) => best((x) => (x.dom === dom && x.cat !== 'config' && !has(x, ['child', 'lock', 'backlight', 'led', 'indicator', 'mode', 'alarm', 'buzzer', 'beep'])
+      ? 5 + (has(x, ['switch', 'relay', 'breaker', 'releu', 'intrerupator']) ? 3 : 0) - (x.cat ? 2 : 0) : null));
+    set('entity', sw('switch') || sw('light'));
   }
-  set('power', best((x) => (x.dom === 'sensor' && x.dc === 'power' && ['W', 'kW', 'mW'].includes(x.unit) && !has(x, DEV_BAD) && !has(x, ['apparent', 'reactive', 'factor'])
+  set('power', best((x) => (kind(x) === 'power' && !bad(x) && !has(x, ['apparent', 'reactive', 'factor'])
     ? 5 + (has(x, ['total']) ? (type === 'meter' ? 2 : -1) : 0) - (x.cat ? 1 : 0) : null)));
   if (type === 'meter') {
-    set('energy', best((x) => (x.dom === 'sensor' && x.dc === 'energy' && !has(x, ['produced', 'return', 'export', 'reverse', 'daily', 'today', 'yesterday', 'month', 'week', 'year'])
+    set('energy', best((x) => (kind(x) === 'energy' && !has(x, ['produced', 'return', 'export', 'reverse', 'daily', 'today', 'yesterday', 'month', 'week', 'year'])
       ? 5 + (has(x, ['total']) ? 2 : 0) : null)));
   }
-  set('voltage_sensor', best((x) => (x.dom === 'sensor' && x.dc === 'voltage' && !has(x, DEV_BAD) && !has(x, ['battery']) ? 5 : null)));
-  set('leak_sensor', best((x) => (x.dom === 'sensor' && isLeak(x) && !has(x, DEV_BAD)
-    ? (x.dc === 'current' || /^(m|µ|u)?A$/.test(x.unit) ? 6 : 3) : null)));
-  set('current_sensor', best((x) => (x.dom === 'sensor' && x.dc === 'current' && !isLeak(x) && !has(x, DEV_BAD) ? 5 + (x.unit === 'A' ? 1 : 0) : null)));
-  set('temp_sensor', best((x) => (x.dom === 'sensor' && x.dc === 'temperature' && !has(x, DEV_BAD) ? 5 : null)));
+  set('voltage_sensor', best((x) => (kind(x) === 'voltage' && !bad(x) && !has(x, ['battery']) ? 5 : null)));
+  // leakage: by keyword; otherwise a mA/µA current that sits next to a normal A current
+  const hasA = info.some((x) => kind(x) === 'current' && x.unit === 'A' && !isLeak(x) && !bad(x));
+  set('leak_sensor', best((x) => {
+    if (x.dom !== 'sensor' || bad(x)) return null;
+    if (isLeak(x)) return kind(x) === 'current' ? 6 : 4;
+    if (kind(x) === 'current' && /^(m|µ|μ|u)A$/.test(x.unit) && hasA) return 3;
+    return null;
+  }));
+  set('current_sensor', best((x) => (kind(x) === 'current' && x.id !== out.leak_sensor && !isLeak(x) && !bad(x) ? 5 + (x.unit === 'A' ? 1 : 0) : null)));
+  set('temp_sensor', best((x) => (kind(x) === 'temperature' && !bad(x) ? 5 : null)));
   set('fault_sensor', best((x) => {
-    if (has(x, DEV_BAD)) return null;
-    if (x.dom === 'binary_sensor' && (x.dc === 'problem' || has(x, ['fault', 'error', 'alarm', 'problem', 'tripped']))) return 6 + (has(x, ['fault']) ? 2 : 0);
-    if ((x.dom === 'sensor' || x.dom === 'text') && !numeric.includes(x.dc) && has(x, ['fault', 'error'])) return 7 + (has(x, ['fault']) ? 2 : 0);
+    if (bad(x)) return null;
+    if (x.dom === 'binary_sensor' && (x.dc === 'problem' || has(x, KW_FAULT))) return 6 + (has(x, KW_FAULT_STRONG) ? 2 : 0);
+    if ((x.dom === 'sensor' || x.dom === 'text') && !NUMERIC_DC.includes(x.dc) && !kind(x) && has(x, KW_FAULT)) return 7 + (has(x, KW_FAULT_STRONG) ? 2 : 0);
     return null;
   }));
   return out;
@@ -879,7 +904,7 @@ button.d{color:var(--error-color,#db4437)}
 .chip.t-rcd,.chip.t-rcbo{background:#cfd6e4}.chip.t-main{background:#f0cf94}.chip.t-meter{background:#bfe3c9}.chip.t-blank{background:#3a3f48;color:#aaa}
 .chip.sel{border-color:var(--primary-color);box-shadow:0 0 0 2px var(--primary-color)}
 .mf{border:1px dashed var(--divider-color);border-radius:8px;padding:12px;margin-top:8px}
-.hint{font-size:12px;color:var(--secondary-text-color);margin:2px 0 10px}
+.hint{font-size:12px;color:var(--secondary-text-color);margin:2px 0 10px;white-space:pre-line}
 .rowbox{border:1px solid var(--divider-color);border-radius:10px;padding:12px;margin-bottom:12px}
 .ent{min-width:0}
 .ent input{margin-top:3px}
@@ -1190,18 +1215,45 @@ class ElectricalPanelCardEditor extends HTMLElement {
     return { labels, byLabel };
   }
 
-  _applyDevice(m, deviceId, overwrite) {
+  /** The device a module belongs to: the one chosen explicitly, otherwise the one most of its entities belong to. */
+  _inferDevice(m, reg) {
+    if (m.device && reg.devices[m.device]) return m.device;
+    const count = {};
+    ['entity', 'power', 'energy', 'voltage_sensor', 'current_sensor', 'temp_sensor', 'leak_sensor', 'fault_sensor'].forEach((k) => {
+      const e = m[k] && reg.entities[m[k]];
+      if (e && e.device_id) count[e.device_id] = (count[e.device_id] || 0) + 1;
+    });
+    const ids = Object.keys(count).sort((a, b) => count[b] - count[a]);
+    return ids.length ? ids[0] : '';
+  }
+
+  /** Called when an entity is picked: the first time, look at that entity's device and fill what is still empty. */
+  _autoDevice(m, entityId) {
+    if (!entityId || m.device) return;
+    const reg = this._registry();
+    const e = reg && reg.entities[entityId];
+    if (e && e.device_id) this._applyDevice(m, e.device_id, false, true);
+  }
+
+  _applyDevice(m, deviceId, overwrite, auto) {
     const reg = this._registry();
     if (!reg) return;
     const type = resolveModule(m, this._config.max).type;
     const found = matchDeviceEntities(reg, deviceId, type);
-    const filled = [];
-    Object.keys(found).forEach((k) => { if (overwrite || !m[k]) { m[k] = found[k]; filled.push(k); } });
+    const lines = [];
+    Object.keys(found).forEach((k) => { if (overwrite || !m[k]) { if (m[k] !== found[k]) lines.push(`• ${k} → ${found[k]}`); m[k] = found[k]; } });
     const defaults = new Set(Object.values(I18N).flatMap((d) => [d['name.breaker'], d['name.rcd'], d['name.main'], d['name.meter']]));
     const dev = reg.devices[deviceId];
     const devName = dev && (dev.name_by_user || dev.name);
-    if (devName && (!m.name || defaults.has(m.name))) { m.name = devName; filled.push('name'); }
-    this._devMsg = filled.length ? this._t('ed.dev.filled', { list: filled.join(', ') }) : this._t('ed.dev.nothing');
+    if (devName && (!m.name || defaults.has(m.name))) { m.name = devName; lines.push(`• name → ${devName}`); }
+    m.device = deviceId;
+    const keys = type === 'meter' ? ['power', 'energy', 'voltage_sensor', 'current_sensor', 'temp_sensor', 'leak_sensor', 'fault_sensor']
+      : ['entity', 'power', 'voltage_sensor', 'current_sensor', 'temp_sensor', 'leak_sensor', 'fault_sensor'];
+    const missing = keys.filter((k) => !m[k]);
+    if (auto && !lines.length) { this._emit(); return; }
+    const parts = [lines.length ? this._t('ed.dev.filled', { list: '\n' + lines.join('\n') }) : this._t('ed.dev.nothing')];
+    if (missing.length) parts.push(this._t('ed.dev.missing', { list: missing.join(', ') }));
+    this._devMsg = parts.join('\n');
     this._emit(); this._render();
   }
 
@@ -1215,6 +1267,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
       return wrap;
     }
     const { labels, byLabel } = this._deviceList(reg);
+    const known = this._inferDevice(m, reg);
     const inp = el('input', { class: 'dev', attrs: { type: 'text', placeholder: this._t('ed.device_ph'), list: 'devlist' } });
     inp.value = m.device ? this._deviceLabel(m.device, reg) : '';
     inp.addEventListener('change', () => {
@@ -1224,8 +1277,11 @@ class ElectricalPanelCardEditor extends HTMLElement {
     });
     wrap.append(el('label', { class: 'f' }, el('span', { text: this._t('ed.device') }), inp),
       el('datalist', { attrs: { id: 'devlist' } }, labels.map((l) => el('option', { attrs: { value: l } }))));
-    if (m.device) {
-      wrap.append(el('div', { class: 'bar' }, el('button', { text: this._t('ed.dev.overwrite'), on: { click: () => this._applyDevice(m, m.device, true) } })));
+    if (known) {
+      if (!m.device) wrap.append(el('div', { class: 'hint', text: this._t('ed.dev.detected', { name: this._deviceLabel(known, reg) }) }));
+      wrap.append(el('div', { class: 'bar' },
+        el('button', { class: 'p', text: this._t('ed.dev.fill_missing'), on: { click: () => this._applyDevice(m, known, false) } }),
+        el('button', { text: this._t('ed.dev.overwrite'), on: { click: () => this._applyDevice(m, known, true) } })));
     }
     if (this._devMsg) { wrap.append(el('div', { class: 'hint', text: this._devMsg })); this._devMsg = ''; }
     return wrap;
@@ -1298,14 +1354,14 @@ class ElectricalPanelCardEditor extends HTMLElement {
 
     // entitati
     const ge = el('div', { class: 'grid' });
-    if (t !== 'meter') ge.append(this._entity(this._t('ed.ent.switch'), m.entity, ['switch', 'light', 'input_boolean', 'fan'], (v) => { m.entity = v; }));
-    ge.append(this._entity(this._t(t === 'meter' ? 'ed.ent.power_total' : 'ed.ent.power'), m.power, ['sensor'], (v) => { m.power = v; }));
-    if (t === 'meter') ge.append(this._entity(this._t('ed.ent.energy'), m.energy, ['sensor'], (v) => { m.energy = v; }));
-    ge.append(this._entity(this._t('ed.ent.voltage'), m.voltage_sensor, ['sensor'], (v) => { m.voltage_sensor = v; }));
-    ge.append(this._entity(this._t('ed.ent.current'), m.current_sensor, ['sensor'], (v) => { m.current_sensor = v; }));
-    ge.append(this._entity(this._t('ed.ent.temp'), m.temp_sensor, ['sensor'], (v) => { m.temp_sensor = v; }));
-    ge.append(this._entity(this._t('ed.ent.leak'), m.leak_sensor, ['sensor'], (v) => { m.leak_sensor = v; }));
-    ge.append(this._entity(this._t('ed.ent.fault'), m.fault_sensor, ['binary_sensor', 'sensor', 'input_boolean', 'switch'], (v) => { m.fault_sensor = v; }));
+    if (t !== 'meter') ge.append(this._entity(this._t('ed.ent.switch'), m.entity, ['switch', 'light', 'input_boolean', 'fan'], (v) => { m.entity = v; this._autoDevice(m, v); }));
+    ge.append(this._entity(this._t(t === 'meter' ? 'ed.ent.power_total' : 'ed.ent.power'), m.power, ['sensor'], (v) => { m.power = v; this._autoDevice(m, v); }));
+    if (t === 'meter') ge.append(this._entity(this._t('ed.ent.energy'), m.energy, ['sensor'], (v) => { m.energy = v; this._autoDevice(m, v); }));
+    ge.append(this._entity(this._t('ed.ent.voltage'), m.voltage_sensor, ['sensor'], (v) => { m.voltage_sensor = v; this._autoDevice(m, v); }));
+    ge.append(this._entity(this._t('ed.ent.current'), m.current_sensor, ['sensor'], (v) => { m.current_sensor = v; this._autoDevice(m, v); }));
+    ge.append(this._entity(this._t('ed.ent.temp'), m.temp_sensor, ['sensor'], (v) => { m.temp_sensor = v; this._autoDevice(m, v); }));
+    ge.append(this._entity(this._t('ed.ent.leak'), m.leak_sensor, ['sensor'], (v) => { m.leak_sensor = v; this._autoDevice(m, v); }));
+    ge.append(this._entity(this._t('ed.ent.fault'), m.fault_sensor, ['binary_sensor', 'sensor', 'input_boolean', 'switch'], (v) => { m.fault_sensor = v; this._autoDevice(m, v); }));
     box.append(ge);
     box.append(el('div', { class: 'hint', text: this._t('ed.sensors_hint') }));
 

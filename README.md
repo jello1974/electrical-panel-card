@@ -69,7 +69,7 @@ If the card does not appear in HACS search yet:
 1. In **General settings** choose title, theme, language, LCD mode and options.
 2. Add a **row**, give it a label, then **+ Add module** and pick a model.
 3. Click a module in the strip to edit it: name, current rating, voltage, curve, switch entity, consumption sensor, optional voltage / current / temperature sensors, thresholds.
-   Tip: choose the **Device** first – the card looks at the device's entities and fills the ones that are still empty (switch, power, voltage, current, temperature, leakage current, fault, and the name). **Fill again (overwrite)** replaces the already-set ones.
+   Tip: you do not have to search for the device – **pick any entity of it** (for example the switch) and the card finds that entity's device and fills the fields that are still empty (switch, power, voltage, current, temperature, leakage current, fault, and the name). You can also choose a **Device** directly. The button **Fill missing entities from this device** completes an existing module (it detects the device from the entities already set), and **Fill again (overwrite)** replaces the already-set ones. The result lists what was filled and what was not found.
 
 Everything is also available in YAML — see [`examples/example.yaml`](examples/example.yaml).
 

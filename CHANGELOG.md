@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.9
+- **Auto-complete from the entities you already picked**: choose any entity of a device (e.g. the switch) and the card finds its device and fills the still-empty fields. No need to search for the device first.
+- New button **Fill missing entities from this device** for existing modules: the device is detected from the entities already set, and only missing fields are completed. The message lists what was filled (`field → entity`) and what was not found.
+- Better matching: works on device class, unit and EN / RO / FR keywords; a mA current next to an A current is recognised as leakage; threshold/limit sensors are ignored; Romanian names (“Curent de scurgere”, “Defect”, “Releu”) are understood.
+
 ## 1.0.8
 - Device auto-fill no longer disappears silently: when Home Assistant does not provide the device registry to the editor, it is now loaded through the websocket API; if that is not possible either, a message explains why.
 - The editor shows the card version at the bottom (`Electrical Panel Card v…`), which helps to check which file is actually loaded.
