@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+- **Auto-fill from a device** (visual editor): pick a Home Assistant device for a module and the card fills the still-empty fields – switch, consumption, voltage, current, temperature, leakage current and fault sensors (and the name if it is empty or the default). Hidden entities, configuration switches (child lock, backlight…), threshold/limit sensors and apparent/reactive power are ignored; leakage current is told apart from normal current; meters get total power and total energy.
+- “Fill again (overwrite)” re-applies the device to fields that are already set. Custom names are never replaced.
+- The chosen device is stored as `device` (used only by the editor).
+- Translations for the new options (EN / RO / FR).
+
 ## 1.0.6
 - **Leakage current sensor** (`leak_sensor`, `leak_yellow`, `leak_red`): shown in mA on the LCD (A, mA and µA sensors are converted); thresholds follow the RCD/RCBO `sensitivity` (50 % / 80 %) or 15 / 30 mA. Temperature and leakage share the second LCD line.
 - Translations for the new options (EN / RO / FR).

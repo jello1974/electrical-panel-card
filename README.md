@@ -23,6 +23,7 @@ A realistic **electrical panel** card for Home Assistant. Your breakers, RCDs, m
 - 📟 **LCD per module**: power (W / kW) or current (A), plus a usage bar that turns yellow / red.
 - ⚡ **Optional sensors** per module: voltage, current, temperature and leakage current — shown only when set.
 - 🚨 **Fault indication**: with a fault sensor the breaker turns **OrangeRed** with a warning badge, the LCD shows a readable error message (known codes are translated; add your own), with optional blinking.
+- 🔎 **Auto-fill from a device**: pick a Home Assistant device in the editor and the switch, power, voltage, current, temperature, leakage and fault entities are filled in for you.
 - 🧮 **Automatic limits**: max power is computed from *voltage × current rating* (×√3 for 3-phase) — or set your own thresholds.
 - 🛡️ **Safety**: optional confirmation dialog before switching (globally or per breaker), read-only mode, long-press for details.
 - 🌍 **English (default), Romanian and French.** Force one with `language:` or use `language: auto` to follow your Home Assistant language.
@@ -68,6 +69,7 @@ If the card does not appear in HACS search yet:
 1. In **General settings** choose title, theme, language, LCD mode and options.
 2. Add a **row**, give it a label, then **+ Add module** and pick a model.
 3. Click a module in the strip to edit it: name, current rating, voltage, curve, switch entity, consumption sensor, optional voltage / current / temperature sensors, thresholds.
+   Tip: choose the **Device** first – the card looks at the device's entities and fills the ones that are still empty (switch, power, voltage, current, temperature, leakage current, fault, and the name). **Fill again (overwrite)** replaces the already-set ones.
 
 Everything is also available in YAML — see [`examples/example.yaml`](examples/example.yaml).
 
@@ -137,6 +139,7 @@ rows:
 | Option | Description |
 |---|---|
 | `model` | `mcb1`, `mcb2`, `mcb3`, `mcb4`, `rcbo`, `rcd2`, `rcd4`, `main`, `meter`, `blank`. |
+| `device` | Device chosen in the editor. Only used to auto-fill the entities – the card itself does not read it. |
 | `name` | Text on the label plate (`\n` for a new line). |
 | `entity` | Entity to switch (`switch`, `light`, `input_boolean`, `fan`). |
 | `power` | Consumption sensor (W or kW). For `meter`: total power. |

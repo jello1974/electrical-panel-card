@@ -4,7 +4,7 @@
  * Languages: English (default), Română, and Français (thanks to @Nono01360). Set `language: auto` to follow the Home Assistant language.
  * No external dependencies. License: MIT.
  */
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 const SW = 108;   // latimea unui slot (unitati SVG)
 const MH = 200;   // inaltimea unui modul
 const SQ3 = Math.sqrt(3);
@@ -76,6 +76,8 @@ const I18N = {
     'ed.fault_text': 'Show the fault message on the LCD', 'ed.fault_ok': 'States meaning "no fault" (comma-separated, optional)',
     'ed.fault_attr': 'Attribute holding the fault code (optional)', 'ed.fault_map': 'Fault messages (one per line: code = text)',
     'fault.generic': 'Fault', 'fault.code': 'Error {c}',
+    'ed.device': 'Device – auto-fill entities', 'ed.device_ph': 'Type to search a device…', 'ed.dev.overwrite': 'Fill again (overwrite)',
+    'ed.dev.filled': 'Filled from the device: {list}', 'ed.dev.nothing': 'Nothing to fill – entities already set, or none found on this device.',
     'ed.sensors_hint': 'Voltage, current, temperature and leakage current show on the LCD only when set. Without a consumption sensor, power is computed as voltage × current (1P/2P only).',
     'ed.hint.rated': 'Rated power: {kw} kW ({k}{v} V × {a} A) · yellow from {y} W · red from {r} W',
     'ed.hint.manual': 'Max power: {m} W (set the current rating to compute it automatically) · yellow from {y} W · red from {r} W',
@@ -124,6 +126,8 @@ const I18N = {
     'ed.fault_text': 'Afișează mesajul de defect pe LCD', 'ed.fault_ok': 'Stări care înseamnă „fără defect” (separate prin virgulă, opțional)',
     'ed.fault_attr': 'Atribut cu codul de defect (opțional)', 'ed.fault_map': 'Mesaje de defect (câte unul pe linie: cod = text)',
     'fault.generic': 'Defect', 'fault.code': 'Eroare {c}',
+    'ed.device': 'Dispozitiv – completează automat entitățile', 'ed.device_ph': 'Scrie ca să cauți un dispozitiv…', 'ed.dev.overwrite': 'Completează din nou (suprascrie)',
+    'ed.dev.filled': 'Completate din dispozitiv: {list}', 'ed.dev.nothing': 'Nimic de completat – entitățile sunt deja setate sau dispozitivul nu are entități potrivite.',
     'ed.sensors_hint': 'Tensiunea, curentul, temperatura și curentul de scurgere apar în LCD doar dacă sunt setate. Fără senzor de consum, puterea se calculează din tensiune × curent (doar la 1P/2P).',
     'ed.hint.rated': 'Putere nominală: {kw} kW ({k}{v} V × {a} A) · galben de la {y} W · roșu de la {r} W',
     'ed.hint.manual': 'Putere maximă: {m} W (setează amperajul ca să se calculeze automat) · galben de la {y} W · roșu de la {r} W',
@@ -172,6 +176,8 @@ const I18N = {
     'ed.fault_text': 'Afficher le message de défaut sur le LCD', 'ed.fault_ok': 'États signifiant « aucun défaut » (séparés par des virgules, facultatif)',
     'ed.fault_attr': 'Attribut contenant le code de défaut (facultatif)', 'ed.fault_map': 'Messages de défaut (un par ligne : code = texte)',
     'fault.generic': 'Défaut', 'fault.code': 'Erreur {c}',
+    'ed.device': 'Appareil – remplir automatiquement les entités', 'ed.device_ph': 'Tapez pour chercher un appareil…', 'ed.dev.overwrite': 'Remplir à nouveau (écraser)',
+    'ed.dev.filled': 'Rempli depuis l\u2019appareil : {list}', 'ed.dev.nothing': 'Rien à remplir – entités déjà définies ou aucune trouvée sur cet appareil.',
     'ed.sensors_hint': 'La tension, l\u2019intensité, la température et le courant de fuite s\u2019affichent sur le LCD uniquement si elles sont définies. Sans capteur de consommation, la puissance est calculée par tension × intensité (1P/2P uniquement).',
     'ed.hint.rated': 'Puissance nominale : {kw} kW ({k}{v} V × {a} A) · jaune dès {y} W · rouge dès {r} W',
     'ed.hint.manual': 'Puissance max. : {m} W (définissez le calibre en ampères pour la calculer automatiquement) · jaune dès {y} W · rouge dès {r} W',
@@ -236,6 +242,57 @@ function faultLabel(code, lang, map) {
   for (const [ids, t] of FAULT_LABELS) { if (ids.includes(key)) return t[lang] || t.en; }
   if (/^-?\d+(\.\d+)?$/.test(raw)) return tr(lang, 'fault.code', { c: raw });
   return raw.replace(/[_-]+/g, ' ');
+}
+
+/* ---------- device auto-fill: pick the right entities of a Home Assistant device ---------- */
+const DEV_BAD = ['threshold', 'limit', 'max', 'min', 'setting', 'set_', 'target', 'rated', 'calibrat', 'offset', 'coefficient', 'ratio'];
+
+/** Looks at the entities of a device and returns the best match for every field the card can use:
+ *  { entity, power, energy, voltage_sensor, current_sensor, leak_sensor, temp_sensor, fault_sensor } (only keys that were found). */
+function matchDeviceEntities(hass, deviceId, type) {
+  const out = {};
+  if (!hass || !deviceId || type === 'blank') return out;
+  const info = Object.values(hass.entities || {})
+    .filter((e) => e.device_id === deviceId && !e.hidden && hass.states[e.entity_id])
+    .map((e) => {
+      const a = hass.states[e.entity_id].attributes || {};
+      return {
+        id: e.entity_id, dom: e.entity_id.split('.')[0], dc: a.device_class, unit: String(a.unit_of_measurement || ''), cat: e.entity_category,
+        txt: `${e.entity_id} ${a.friendly_name || ''} ${e.translation_key || ''}`.toLowerCase(),
+      };
+    });
+  const has = (x, words) => words.some((w) => x.txt.includes(w));
+  const best = (scorer) => {
+    let pick = null, ps = -Infinity;
+    info.forEach((x) => { const sc = scorer(x); if (sc !== null && (sc > ps || (sc === ps && pick && x.id < pick.id))) { pick = x; ps = sc; } });
+    return pick ? pick.id : undefined;
+  };
+  const isLeak = (x) => has(x, ['leak', 'residual']);
+  const numeric = ['power', 'energy', 'voltage', 'current', 'temperature', 'apparent_power', 'reactive_power', 'power_factor'];
+  const set = (k, v) => { if (v) out[k] = v; };
+
+  if (type !== 'meter') {
+    set('entity', best((x) => (x.dom === 'switch' && x.cat !== 'config' && !has(x, ['child', 'lock', 'backlight', 'led', 'indicator', 'mode', 'alarm', 'buzzer', 'beep'])
+      ? 5 + (has(x, ['switch', 'relay', 'breaker']) ? 3 : 0) - (x.cat ? 2 : 0) : null)));
+  }
+  set('power', best((x) => (x.dom === 'sensor' && x.dc === 'power' && ['W', 'kW', 'mW'].includes(x.unit) && !has(x, DEV_BAD) && !has(x, ['apparent', 'reactive', 'factor'])
+    ? 5 + (has(x, ['total']) ? (type === 'meter' ? 2 : -1) : 0) - (x.cat ? 1 : 0) : null)));
+  if (type === 'meter') {
+    set('energy', best((x) => (x.dom === 'sensor' && x.dc === 'energy' && !has(x, ['produced', 'return', 'export', 'reverse', 'daily', 'today', 'yesterday', 'month', 'week', 'year'])
+      ? 5 + (has(x, ['total']) ? 2 : 0) : null)));
+  }
+  set('voltage_sensor', best((x) => (x.dom === 'sensor' && x.dc === 'voltage' && !has(x, DEV_BAD) && !has(x, ['battery']) ? 5 : null)));
+  set('leak_sensor', best((x) => (x.dom === 'sensor' && isLeak(x) && !has(x, DEV_BAD)
+    ? (x.dc === 'current' || /^(m|µ|u)?A$/.test(x.unit) ? 6 : 3) : null)));
+  set('current_sensor', best((x) => (x.dom === 'sensor' && x.dc === 'current' && !isLeak(x) && !has(x, DEV_BAD) ? 5 + (x.unit === 'A' ? 1 : 0) : null)));
+  set('temp_sensor', best((x) => (x.dom === 'sensor' && x.dc === 'temperature' && !has(x, DEV_BAD) ? 5 : null)));
+  set('fault_sensor', best((x) => {
+    if (has(x, DEV_BAD)) return null;
+    if (x.dom === 'binary_sensor' && (x.dc === 'problem' || has(x, ['fault', 'error', 'alarm', 'problem', 'tripped']))) return 6 + (has(x, ['fault']) ? 2 : 0);
+    if ((x.dom === 'sensor' || x.dom === 'text') && !numeric.includes(x.dc) && has(x, ['fault', 'error'])) return 7 + (has(x, ['fault']) ? 2 : 0);
+    return null;
+  }));
+  return out;
 }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -804,6 +861,8 @@ label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--se
 label.c{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--primary-text-color)}
 input[type=text],input[type=number],select{padding:8px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);color:var(--primary-text-color);font-size:14px;width:100%}
 textarea{padding:8px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);color:var(--primary-text-color);font-size:13px;width:100%;font-family:monospace;resize:vertical}
+input.dev{margin-top:3px}
+.devrow{margin:0 0 10px}
 input[type=color]{width:100%;height:36px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);padding:2px}
 button{padding:7px 11px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer;font-size:13px}
 button:hover{border-color:var(--primary-color)}
@@ -1074,6 +1133,60 @@ class ElectricalPanelCardEditor extends HTMLElement {
     return m;
   }
 
+  /* ---------- auto-fill from a device ---------- */
+  _deviceLabel(id) {
+    const d = this._hass && this._hass.devices && this._hass.devices[id];
+    if (!d) return '';
+    const area = d.area_id && this._hass.areas && this._hass.areas[d.area_id] ? this._hass.areas[d.area_id].name : '';
+    return `${d.name_by_user || d.name || id}${area ? ' · ' + area : ''}`;
+  }
+
+  _deviceList() {
+    const ids = new Set();
+    Object.values(this._hass.entities || {}).forEach((e) => {
+      if (e.device_id && ['switch', 'sensor', 'binary_sensor'].includes(e.entity_id.split('.')[0])) ids.add(e.device_id);
+    });
+    const byLabel = {}, labels = [];
+    [...ids].map((id) => ({ id, label: this._deviceLabel(id) })).filter((x) => x.label).sort((a, b) => a.label.localeCompare(b.label)).forEach((x) => {
+      let l = x.label;
+      if (byLabel[l]) l = `${l} (${x.id.slice(0, 4)})`;
+      byLabel[l] = x.id; labels.push(l);
+    });
+    return { labels, byLabel };
+  }
+
+  _applyDevice(m, deviceId, overwrite) {
+    const type = resolveModule(m, this._config.max).type;
+    const found = matchDeviceEntities(this._hass, deviceId, type);
+    const filled = [];
+    Object.keys(found).forEach((k) => { if (overwrite || !m[k]) { m[k] = found[k]; filled.push(k); } });
+    const defaults = new Set(Object.values(I18N).flatMap((d) => [d['name.breaker'], d['name.rcd'], d['name.main'], d['name.meter']]));
+    const dev = this._hass.devices[deviceId];
+    const devName = dev && (dev.name_by_user || dev.name);
+    if (devName && (!m.name || defaults.has(m.name))) { m.name = devName; filled.push('name'); }
+    this._devMsg = filled.length ? this._t('ed.dev.filled', { list: filled.join(', ') }) : this._t('ed.dev.nothing');
+    this._emit(); this._render();
+  }
+
+  _devicePicker(m) {
+    const { labels, byLabel } = this._deviceList();
+    const wrap = el('div', { class: 'devrow' });
+    const inp = el('input', { class: 'dev', attrs: { type: 'text', placeholder: this._t('ed.device_ph'), list: 'devlist' } });
+    inp.value = m.device ? this._deviceLabel(m.device) : '';
+    inp.addEventListener('change', () => {
+      const id = byLabel[inp.value];
+      if (id) { m.device = id; this._applyDevice(m, id, false); }
+      else if (inp.value === '') { delete m.device; this._emit(); }
+    });
+    wrap.append(el('label', { class: 'f' }, el('span', { text: this._t('ed.device') }), inp),
+      el('datalist', { attrs: { id: 'devlist' } }, labels.map((l) => el('option', { attrs: { value: l } }))));
+    if (m.device) {
+      wrap.append(el('div', { class: 'bar' }, el('button', { text: this._t('ed.dev.overwrite'), on: { click: () => this._applyDevice(m, m.device, true) } })));
+    }
+    if (this._devMsg) { wrap.append(el('div', { class: 'hint', text: this._devMsg })); this._devMsg = ''; }
+    return wrap;
+  }
+
   _moveRow(ri, d) {
     const rows = this._config.rows, j = ri + d;
     if (j < 0 || j >= rows.length) return;
@@ -1137,6 +1250,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
     g.append(this._text(this._t('ed.slots'), m.slots, (v) => { m.slots = v; refresh(); }, { number: true, min: 1, placeholder: String(r0.slots) }));
     g.append(this._text(this._t('ed.rating'), m.rating, (v) => { m.rating = v; refresh(); }, { placeholder: r0._rating || this._t('ed.auto') }));
     box.append(g);
+    if (this._hass && this._hass.devices && this._hass.entities) box.append(this._devicePicker(m));
 
     // entitati
     const ge = el('div', { class: 'grid' });
@@ -1216,4 +1330,4 @@ if (typeof customElements !== 'undefined') {
     });
   }
 }
-if (typeof module !== 'undefined') module.exports = { layout, buildSvg, resolveModule, MODELS, tr, pickLang, I18N, VERSION };
+if (typeof module !== 'undefined') module.exports = { layout, buildSvg, resolveModule, MODELS, tr, pickLang, I18N, VERSION, matchDeviceEntities };

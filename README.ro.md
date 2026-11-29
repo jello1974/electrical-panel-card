@@ -23,6 +23,7 @@ Card pentru Home Assistant care desenează un **tablou electric realist**: sigur
 - 📟 **LCD pe fiecare modul**: putere (W / kW) sau curent (A), plus o bară de încărcare care devine galbenă / roșie.
 - ⚡ **Senzori opționali** pe modul: tensiune, curent, temperatură și curent de scurgere — apar doar dacă sunt setați.
 - 🚨 **Indicare defect**: cu un senzor de defect, siguranța devine **OrangeRed** cu un triunghi de avertizare, LCD-ul afișează un mesaj de eroare ușor de înțeles (codurile cunoscute sunt traduse; le poți adăuga pe ale tale), cu pâlpâire opțională.
+- 🔎 **Completare automată dintr-un dispozitiv**: alegi un dispozitiv Home Assistant în editor, iar entitățile de comutare, putere, tensiune, curent, temperatură, scurgere și defect se completează singure.
 - 🧮 **Limite automate**: puterea maximă se calculează din *tensiune × amperaj* (×√3 la trifazat) — sau îți setezi propriile praguri.
 - 🛡️ **Siguranță**: fereastră de confirmare înainte de comutare (global sau per siguranță), mod doar citire, apăsare lungă pentru detalii.
 - 🌍 **Engleză (implicit), română și franceză.** Alegi limba cu `language:` sau folosești `language: auto` ca să urmeze limba din Home Assistant.
@@ -68,6 +69,7 @@ Dacă cardul nu apare încă în căutarea din HACS:
 1. La **Setări generale** alegi titlul, tema, limba, modul LCD și opțiunile.
 2. Adaugi un **rând**, îi dai o etichetă, apoi **+ Adaugă modul** și alegi un model.
 3. Apeși pe un modul din bandă ca să-l editezi: nume, amperaj, tensiune, curbă, entitatea de comutare, senzorul de consum, senzorii opționali de tensiune / curent / temperatură, pragurile.
+   Sfat: alege mai întâi **Dispozitivul** – cardul se uită la entitățile lui și le completează pe cele încă goale (comutare, putere, tensiune, curent, temperatură, curent de scurgere, defect și numele). **Completează din nou (suprascrie)** le înlocuiește și pe cele deja setate.
 
 Totul se poate seta și în YAML — vezi [`examples/example.ro.yaml`](examples/example.ro.yaml).
 
@@ -137,6 +139,7 @@ rows:
 | Opțiune | Descriere |
 |---|---|
 | `model` | `mcb1`, `mcb2`, `mcb3`, `mcb4`, `rcbo`, `rcd2`, `rcd4`, `main`, `meter`, `blank`. |
+| `device` | Dispozitivul ales în editor. Servește doar la completarea automată a entităților – cardul nu îl citește. |
 | `name` | Textul de pe plăcuță (`\n` pentru rând nou). |
 | `entity` | Entitatea de comutat (`switch`, `light`, `input_boolean`, `fan`). |
 | `power` | Senzor de consum (W sau kW). La `meter`: puterea totală. |
