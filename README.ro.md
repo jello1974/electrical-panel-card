@@ -71,6 +71,8 @@ Dacă cardul nu apare încă în căutarea din HACS:
 3. Apeși pe un modul din bandă ca să-l editezi: nume, amperaj, tensiune, curbă, entitatea de comutare, senzorul de consum, senzorii opționali de tensiune / curent / temperatură, pragurile.
    Sfat: nu trebuie să cauți dispozitivul – **alege orice entitate a lui** (de exemplu comutatorul), iar cardul găsește dispozitivul entității și completează câmpurile încă goale (comutare, putere, tensiune, curent, temperatură, curent de scurgere, defect și numele). Poți alege și direct un **Dispozitiv**. Butonul **Completează entitățile lipsă din acest dispozitiv** completează un modul existent (detectează dispozitivul din entitățile deja setate), iar **Completează din nou (suprascrie)** le înlocuiește și pe cele setate. Rezultatul arată ce s-a completat și ce nu s-a găsit.
 
+4. **Reorganizare**: trage un modul peste altă poziție ca să-l reordonezi sau peste alt rând ca să-l muți (un marcaj albastru arată unde ajunge; lasă-l pe o zonă goală a rândului ca să ajungă la capăt). Pe ecrane tactile folosește butoanele ◀ ▶ și **↑ rând / ↓ rând**. Adaugă un modul **Capac gol** ca să lași un spațiu pe șină.
+
 Totul se poate seta și în YAML — vezi [`examples/example.ro.yaml`](examples/example.ro.yaml).
 
 ```yaml

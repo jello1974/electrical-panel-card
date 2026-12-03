@@ -4,7 +4,7 @@
  * Languages: English (default), Română, and Français (thanks to @Nono01360). Set `language: auto` to follow the Home Assistant language.
  * No external dependencies. License: MIT.
  */
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 const SW = 108;   // latimea unui slot (unitati SVG)
 const MH = 200;   // inaltimea unui modul
 const SQ3 = Math.sqrt(3);
@@ -78,6 +78,8 @@ const I18N = {
     'fault.generic': 'Fault', 'fault.code': 'Error {c}',
     'ed.device': 'Device – auto-fill entities', 'ed.device_ph': 'Type to search a device…', 'ed.dev.overwrite': 'Fill again (overwrite)',
     'ed.dev.loading': 'Loading devices…', 'ed.dev.unavailable': 'Device auto-fill is unavailable: Home Assistant did not provide the device registry.',
+    'ed.drag_hint': 'Tip: drag the modules to reorder them or move them to another row (on touch screens use the ◀ ▶ and ↑ ↓ row buttons). Add a blank cover to leave a gap.',
+    'ed.to_prev_row': 'Move to the previous row', 'ed.to_next_row': 'Move to the next row', 'ed.row_short': 'row',
     'ed.dev.fill_missing': 'Fill missing entities from this device', 'ed.dev.detected': 'Detected device: {name}', 'ed.dev.missing': 'Not found on this device: {list}',
     'ed.dev.filled': 'Filled from the device: {list}', 'ed.dev.nothing': 'Nothing to fill – entities already set, or none found on this device.',
     'ed.sensors_hint': 'Voltage, current, temperature and leakage current show on the LCD only when set. Without a consumption sensor, power is computed as voltage × current (1P/2P only).',
@@ -130,6 +132,8 @@ const I18N = {
     'fault.generic': 'Defect', 'fault.code': 'Eroare {c}',
     'ed.device': 'Dispozitiv – completează automat entitățile', 'ed.device_ph': 'Scrie ca să cauți un dispozitiv…', 'ed.dev.overwrite': 'Completează din nou (suprascrie)',
     'ed.dev.loading': 'Se încarcă dispozitivele…', 'ed.dev.unavailable': 'Completarea automată nu e disponibilă: Home Assistant nu a oferit registrul de dispozitive.',
+    'ed.drag_hint': 'Sfat: trage modulele ca să le reordonezi sau să le muți în alt rând (pe ecrane tactile folosește butoanele ◀ ▶ și ↑ ↓ rând). Adaugă un capac gol ca să lași un spațiu.',
+    'ed.to_prev_row': 'Mută în rândul de sus', 'ed.to_next_row': 'Mută în rândul de jos', 'ed.row_short': 'rând',
     'ed.dev.fill_missing': 'Completează entitățile lipsă din acest dispozitiv', 'ed.dev.detected': 'Dispozitiv detectat: {name}', 'ed.dev.missing': 'Negăsite pe acest dispozitiv: {list}',
     'ed.dev.filled': 'Completate din dispozitiv: {list}', 'ed.dev.nothing': 'Nimic de completat – entitățile sunt deja setate sau dispozitivul nu are entități potrivite.',
     'ed.sensors_hint': 'Tensiunea, curentul, temperatura și curentul de scurgere apar în LCD doar dacă sunt setate. Fără senzor de consum, puterea se calculează din tensiune × curent (doar la 1P/2P).',
@@ -182,6 +186,8 @@ const I18N = {
     'fault.generic': 'Défaut', 'fault.code': 'Erreur {c}',
     'ed.device': 'Appareil – remplir automatiquement les entités', 'ed.device_ph': 'Tapez pour chercher un appareil…', 'ed.dev.overwrite': 'Remplir à nouveau (écraser)',
     'ed.dev.loading': 'Chargement des appareils…', 'ed.dev.unavailable': 'Remplissage automatique indisponible : Home Assistant n\u2019a pas fourni le registre des appareils.',
+    'ed.drag_hint': 'Astuce : faites glisser les modules pour les réordonner ou les déplacer vers une autre rangée (sur écran tactile, utilisez les boutons ◀ ▶ et ↑ ↓ rangée). Ajoutez un obturateur pour laisser un espace.',
+    'ed.to_prev_row': 'Déplacer vers la rangée précédente', 'ed.to_next_row': 'Déplacer vers la rangée suivante', 'ed.row_short': 'rangée',
     'ed.dev.fill_missing': 'Compléter les entités manquantes depuis cet appareil', 'ed.dev.detected': 'Appareil détecté : {name}', 'ed.dev.missing': 'Introuvables sur cet appareil : {list}',
     'ed.dev.filled': 'Rempli depuis l\u2019appareil : {list}', 'ed.dev.nothing': 'Rien à remplir – entités déjà définies ou aucune trouvée sur cet appareil.',
     'ed.sensors_hint': 'La tension, l\u2019intensité, la température et le courant de fuite s\u2019affichent sur le LCD uniquement si elles sont définies. Sans capteur de consommation, la puissance est calculée par tension × intensité (1P/2P uniquement).',
@@ -899,9 +905,14 @@ button.d{color:var(--error-color,#db4437)}
 .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .bar .sp{flex:1}
 .strip{display:grid;gap:4px;margin:10px 0;padding:8px;background:#23262c;border-radius:8px}
-.chip{min-width:0;height:54px;padding:4px;border:2px solid transparent;border-radius:5px;background:#e3e5e9;color:#1d2025;font-size:11px;line-height:1.1;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.strip{min-height:70px}
+.chip{cursor:grab;user-select:none;-webkit-user-select:none;min-width:0;height:54px;padding:4px;border:2px solid transparent;border-radius:5px;background:#e3e5e9;color:#1d2025;font-size:11px;line-height:1.1;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
 .chip small{font-size:10px;opacity:.7}
 .chip.t-rcd,.chip.t-rcbo{background:#cfd6e4}.chip.t-main{background:#f0cf94}.chip.t-meter{background:#bfe3c9}.chip.t-blank{background:#3a3f48;color:#aaa}
+.chip.dragging{opacity:.35}
+.chip.drop-before{box-shadow:inset 5px 0 0 var(--primary-color)}
+.chip.drop-after{box-shadow:inset -5px 0 0 var(--primary-color)}
+.strip.drop-end{outline:2px dashed var(--primary-color);outline-offset:-2px}
 .chip.sel{border-color:var(--primary-color);box-shadow:0 0 0 2px var(--primary-color)}
 .mf{border:1px dashed var(--divider-color);border-radius:8px;padding:12px;margin-top:8px}
 .hint{font-size:12px;color:var(--secondary-text-color);margin:2px 0 10px;white-space:pre-line}
@@ -1054,6 +1065,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
     this._chips = {};
     root.append(el('style', { text: EDITOR_CSS }));
     root.append(this._general());
+    root.append(el('div', { class: 'hint', text: this._t('ed.drag_hint') }));
     this._config.rows.forEach((row, ri) => root.append(this._rowBox(row, ri)));
     root.append(el('div', { class: 'hint', text: `Electrical Panel Card v${VERSION}` }));
     root.append(el('div', { class: 'bar' },
@@ -1115,8 +1127,33 @@ class ElectricalPanelCardEditor extends HTMLElement {
     const sum = Math.max(...c.rows.map((r) => r.modules.reduce((a, m) => a + resolveModule(m, c.max).slots, 0)), 0);
     const cols = Math.max(parseInt(c.columns, 10) || 0, sum, 3);
     const strip = el('div', { class: 'strip', style: `grid-template-columns:repeat(${cols},1fr)` });
+    strip.addEventListener('dragover', (e) => { if (!this._drag) return; e.preventDefault(); this._clearDrop(); strip.classList.add('drop-end'); });
+    strip.addEventListener('dragleave', (e) => { if (e.target === strip) strip.classList.remove('drop-end'); });
+    strip.addEventListener('drop', (e) => { if (!this._drag) return; e.preventDefault(); this._moveTo(this._drag, ri, row.modules.length); });
     row.modules.forEach((m, mi) => {
-      const chip = el('button', { class: 'chip', on: { click: () => { this._sel = { r: ri, m: mi }; this._render(); } } });
+      const select = () => { this._sel = { r: ri, m: mi }; this._render(); };
+      const chip = el('div', { class: 'chip', attrs: { role: 'button', tabindex: '0', draggable: 'true' }, on: {
+        click: select,
+        keydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); } },
+        dragstart: (e) => {
+          this._drag = { r: ri, m: mi };
+          if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', `${ri}:${mi}`); } catch (x) { /* ignore */ } }
+          chip.classList.add('dragging');
+        },
+        dragend: () => { this._drag = null; chip.classList.remove('dragging'); this._clearDrop(); },
+        dragover: (e) => {
+          if (!this._drag) return;
+          e.preventDefault(); e.stopPropagation();
+          this._clearDrop();
+          chip.classList.add(this._dropAfter(e, chip) ? 'drop-after' : 'drop-before');
+        },
+        dragleave: () => { chip.classList.remove('drop-before'); chip.classList.remove('drop-after'); },
+        drop: (e) => {
+          if (!this._drag) return;
+          e.preventDefault(); e.stopPropagation();
+          this._moveTo(this._drag, ri, this._dropAfter(e, chip) ? mi + 1 : mi);
+        },
+      } });
       this._chips[`${ri}-${mi}`] = chip;
       this._fillChip(chip, m);
       if (this._sel.r === ri && this._sel.m === mi) chip.classList.add('sel');
@@ -1287,6 +1324,33 @@ class ElectricalPanelCardEditor extends HTMLElement {
     return wrap;
   }
 
+  /* ---------- drag & drop / move between rows ---------- */
+  _dropAfter(e, chip) {
+    const r = chip.getBoundingClientRect ? chip.getBoundingClientRect() : null;
+    return !!(r && typeof e.clientX === 'number' && e.clientX > r.left + r.width / 2);
+  }
+
+  _clearDrop() {
+    this.shadowRoot.querySelectorAll('.drop-before,.drop-after,.drop-end').forEach((n) => {
+      n.classList.remove('drop-before'); n.classList.remove('drop-after'); n.classList.remove('drop-end');
+    });
+  }
+
+  /** Moves a module to row `toRow`, inserting it at `toIndex` (an index in the target row *before* the module is removed). */
+  _moveTo(from, toRow, toIndex) {
+    this._drag = null;
+    const rows = this._config.rows;
+    if (!rows[from.r] || !rows[toRow] || !rows[from.r].modules[from.m]) return;
+    let idx = toIndex;
+    if (toRow === from.r && from.m < idx) idx -= 1;
+    if (toRow === from.r && idx === from.m) { this._render(); return; }
+    const [mod] = rows[from.r].modules.splice(from.m, 1);
+    idx = Math.max(0, Math.min(idx, rows[toRow].modules.length));
+    rows[toRow].modules.splice(idx, 0, mod);
+    this._sel = { r: toRow, m: idx };
+    this._emit(); this._render();
+  }
+
   _moveRow(ri, d) {
     const rows = this._config.rows, j = ri + d;
     if (j < 0 || j >= rows.length) return;
@@ -1318,6 +1382,8 @@ class ElectricalPanelCardEditor extends HTMLElement {
       el('strong', { text: this._t('ed.module', { n: mi + 1 }) }), el('span', { class: 'sp' }),
       el('button', { text: '◀', attrs: { title: this._t('ed.left') }, on: { click: () => this._moveMod(row, ri, mi, -1) } }),
       el('button', { text: '▶', attrs: { title: this._t('ed.right') }, on: { click: () => this._moveMod(row, ri, mi, 1) } }),
+      el('button', { text: `↑ ${this._t('ed.row_short')}`, attrs: { title: this._t('ed.to_prev_row') }, on: { click: () => { if (ri > 0) this._moveTo({ r: ri, m: mi }, ri - 1, this._config.rows[ri - 1].modules.length); } } }),
+      el('button', { text: `↓ ${this._t('ed.row_short')}`, attrs: { title: this._t('ed.to_next_row') }, on: { click: () => { if (ri < this._config.rows.length - 1) this._moveTo({ r: ri, m: mi }, ri + 1, this._config.rows[ri + 1].modules.length); } } }),
       el('button', { text: this._t('ed.dup'), on: { click: () => { row.modules.splice(mi + 1, 0, JSON.parse(JSON.stringify(m))); this._sel = { r: ri, m: mi + 1 }; this._emit(); this._render(); } } }),
       el('button', { class: 'd', text: this._t('ed.del'), on: { click: () => { row.modules.splice(mi, 1); this._sel = { r: ri, m: Math.max(0, mi - 1) }; this._emit(); this._render(); } } })));
 

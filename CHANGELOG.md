@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.10
+- **Drag & drop in the editor**: drag a module to another position or to another row (blue marker shows the drop position; dropping on an empty area of a row puts it at the end, so empty rows work too). The selection follows the moved module and all its settings are kept.
+- New buttons **↑ row / ↓ row** (and the existing ◀ ▶) for touch screens, where browser drag & drop is not available. Keyboard: Enter / Space selects a module.
+- A blank cover can be used as a movable spacer to leave gaps on the rail.
+
 ## 1.0.9
 - **Auto-complete from the entities you already picked**: choose any entity of a device (e.g. the switch) and the card finds its device and fills the still-empty fields. No need to search for the device first.
 - New button **Fill missing entities from this device** for existing modules: the device is detected from the entities already set, and only missing fields are completed. The message lists what was filled (`field → entity`) and what was not found.

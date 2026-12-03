@@ -71,6 +71,8 @@ If the card does not appear in HACS search yet:
 3. Click a module in the strip to edit it: name, current rating, voltage, curve, switch entity, consumption sensor, optional voltage / current / temperature sensors, thresholds.
    Tip: you do not have to search for the device – **pick any entity of it** (for example the switch) and the card finds that entity's device and fills the fields that are still empty (switch, power, voltage, current, temperature, leakage current, fault, and the name). You can also choose a **Device** directly. The button **Fill missing entities from this device** completes an existing module (it detects the device from the entities already set), and **Fill again (overwrite)** replaces the already-set ones. The result lists what was filled and what was not found.
 
+4. **Rearrange**: drag a module onto another position to reorder it, or onto another row to move it (a blue marker shows where it will land; drop on an empty area of a row to put it at the end). On touch screens use the ◀ ▶ buttons and **↑ row / ↓ row**. Add a **Blank cover** module to leave a gap on the rail.
+
 Everything is also available in YAML — see [`examples/example.yaml`](examples/example.yaml).
 
 ```yaml
