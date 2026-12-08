@@ -4,7 +4,7 @@
  * Languages: English (default), Română, and Français (thanks to @Nono01360). Set `language: auto` to follow the Home Assistant language.
  * No external dependencies. License: MIT.
  */
-const VERSION = '1.0.10';
+const VERSION = '1.0.12';
 const SW = 108;   // latimea unui slot (unitati SVG)
 const MH = 200;   // inaltimea unui modul
 const SQ3 = Math.sqrt(3);
@@ -78,6 +78,48 @@ const I18N = {
     'fault.generic': 'Fault', 'fault.code': 'Error {c}',
     'ed.device': 'Device – auto-fill entities', 'ed.device_ph': 'Type to search a device…', 'ed.dev.overwrite': 'Fill again (overwrite)',
     'ed.dev.loading': 'Loading devices…', 'ed.dev.unavailable': 'Device auto-fill is unavailable: Home Assistant did not provide the device registry.',
+    'ed.sensor_tap': 'Tap on a reading (LCD)',
+    'ed.sensor_tap.more': 'Open the sensor details (history graph)',
+    'ed.sensor_tap.history': 'Open the History page',
+    'ed.sensor_tap.none': 'Nothing',
+    'ed.sensor_tap_mod': 'Tap on a reading (module)',
+    'ed.notify': 'Notifications',
+    'ed.notify.hint': 'The card cannot send notifications by itself – it only runs while a dashboard is open. This section creates a Home Assistant automation that runs on the server and notifies you even when no dashboard is open.',
+    'ed.notify.on_fault': 'Notify when a fault sensor reports a fault',
+    'ed.notify.on_trip': 'Notify when a breaker switches off',
+    'ed.notify.persistent': 'Persistent notification in Home Assistant',
+    'ed.notify.critical': 'Critical alert on phones (iOS critical alert / Android alarm channel)',
+    'ed.notify.services': 'Notify services – phones (iOS/Android), Alexa Media Player, HASS.Agent…',
+    'ed.notify.speakers': 'Speakers – Google Nest, Sonos… (spoken message)',
+    'ed.notify.tts': 'TTS engine for the speakers',
+    'ed.notify.title': 'Title (optional template)',
+    'ed.notify.message': 'Message (optional template)',
+    'ed.notify.filter': 'Filter…',
+    'ed.notify.none_found': 'Nothing found',
+    'ed.notify.create': 'Create / update the automation',
+    'ed.notify.copy': 'Copy YAML',
+    'ed.notify.remove': 'Remove the automation',
+    'ed.notify.preview': 'Preview of the automation (YAML)',
+    'ed.notify.status.none': 'The automation has not been created yet.',
+    'ed.notify.status.ok': 'Automation created and up to date ({id}).',
+    'ed.notify.status.old': 'Settings changed since the automation was created – press “Create / update”.',
+    'ed.notify.err.targets': 'Choose at least one target: a notify service, speakers with a TTS engine, or the persistent notification.',
+    'ed.notify.err.tts': 'Speakers need a TTS engine.',
+    'ed.notify.err.triggers': 'Nothing to watch: add a fault sensor to a module (or enable “breaker switches off” and set a switch entity).',
+    'ed.notify.confirm': 'Create or overwrite the automation “{id}” in Home Assistant?',
+    'ed.notify.confirm_remove': 'Remove the automation “{id}” from Home Assistant?',
+    'ed.notify.done': 'Automation saved: {id}',
+    'ed.notify.removed': 'Automation removed.',
+    'ed.notify.failed': 'Could not save the automation: {err}. This needs an administrator and automations managed from the UI – you can use “Copy YAML” instead.',
+    'ed.notify.copied': 'YAML copied to the clipboard.',
+    'ed.notify_mod': 'Notifications for this module',
+    'ed.notify_mod.same': 'Same as the card settings',
+    'ed.notify_mod.off': 'Off',
+    'notif.title_fault': 'Breaker fault',
+    'notif.title_trip': 'Breaker switched off',
+    'notif.trip_text': 'Switched off',
+    'notif.speak_fault': 'Warning. Fault on {n}. {t}.',
+    'notif.speak_trip': 'Warning. {n} has switched off.',
     'ed.drag_hint': 'Tip: drag the modules to reorder them or move them to another row (on touch screens use the ◀ ▶ and ↑ ↓ row buttons). Add a blank cover to leave a gap.',
     'ed.to_prev_row': 'Move to the previous row', 'ed.to_next_row': 'Move to the next row', 'ed.row_short': 'row',
     'ed.dev.fill_missing': 'Fill missing entities from this device', 'ed.dev.detected': 'Detected device: {name}', 'ed.dev.missing': 'Not found on this device: {list}',
@@ -132,6 +174,48 @@ const I18N = {
     'fault.generic': 'Defect', 'fault.code': 'Eroare {c}',
     'ed.device': 'Dispozitiv – completează automat entitățile', 'ed.device_ph': 'Scrie ca să cauți un dispozitiv…', 'ed.dev.overwrite': 'Completează din nou (suprascrie)',
     'ed.dev.loading': 'Se încarcă dispozitivele…', 'ed.dev.unavailable': 'Completarea automată nu e disponibilă: Home Assistant nu a oferit registrul de dispozitive.',
+    'ed.sensor_tap': 'La atingerea unei valori (LCD)',
+    'ed.sensor_tap.more': 'Deschide detaliile senzorului (grafic istoric)',
+    'ed.sensor_tap.history': 'Deschide pagina Istoric',
+    'ed.sensor_tap.none': 'Nimic',
+    'ed.sensor_tap_mod': 'La atingerea unei valori (modul)',
+    'ed.notify': 'Notificări',
+    'ed.notify.hint': 'Cardul nu poate trimite singur notificări – rulează doar cât timp un tablou de bord e deschis. Această secțiune creează o automatizare Home Assistant care rulează pe server și te anunță chiar dacă niciun tablou de bord nu e deschis.',
+    'ed.notify.on_fault': 'Notifică la defect raportat de senzorul de defect',
+    'ed.notify.on_trip': 'Notifică la oprirea unei siguranțe',
+    'ed.notify.persistent': 'Notificare persistentă în Home Assistant',
+    'ed.notify.critical': 'Alertă critică pe telefoane (iOS critical alert / canal de alarmă Android)',
+    'ed.notify.services': 'Servicii de notificare – telefoane (iOS/Android), Alexa Media Player, HASS.Agent…',
+    'ed.notify.speakers': 'Boxe – Google Nest, Sonos… (mesaj vorbit)',
+    'ed.notify.tts': 'Motor TTS pentru boxe',
+    'ed.notify.title': 'Titlu (șablon opțional)',
+    'ed.notify.message': 'Mesaj (șablon opțional)',
+    'ed.notify.filter': 'Filtrează…',
+    'ed.notify.none_found': 'Nimic găsit',
+    'ed.notify.create': 'Creează / actualizează automatizarea',
+    'ed.notify.copy': 'Copiază YAML',
+    'ed.notify.remove': 'Șterge automatizarea',
+    'ed.notify.preview': 'Previzualizare automatizare (YAML)',
+    'ed.notify.status.none': 'Automatizarea nu a fost creată încă.',
+    'ed.notify.status.ok': 'Automatizare creată și la zi ({id}).',
+    'ed.notify.status.old': 'Setările s-au schimbat de la crearea automatizării – apasă „Creează / actualizează”.',
+    'ed.notify.err.targets': 'Alege cel puțin o țintă: un serviciu de notificare, boxe cu motor TTS sau notificarea persistentă.',
+    'ed.notify.err.tts': 'Boxele au nevoie de un motor TTS.',
+    'ed.notify.err.triggers': 'Nimic de urmărit: adaugă un senzor de defect la un modul (sau bifează „la oprirea unei siguranțe” și setează entitatea de comutare).',
+    'ed.notify.confirm': 'Creezi sau suprascrii automatizarea „{id}” în Home Assistant?',
+    'ed.notify.confirm_remove': 'Ștergi automatizarea „{id}” din Home Assistant?',
+    'ed.notify.done': 'Automatizare salvată: {id}',
+    'ed.notify.removed': 'Automatizare ștearsă.',
+    'ed.notify.failed': 'Nu am putut salva automatizarea: {err}. Necesită un administrator și automatizări gestionate din interfață – poți folosi „Copiază YAML”.',
+    'ed.notify.copied': 'YAML copiat în clipboard.',
+    'ed.notify_mod': 'Notificări pentru acest modul',
+    'ed.notify_mod.same': 'Ca în setările cardului',
+    'ed.notify_mod.off': 'Oprite',
+    'notif.title_fault': 'Defect la siguranță',
+    'notif.title_trip': 'Siguranță oprită',
+    'notif.trip_text': 'S-a oprit',
+    'notif.speak_fault': 'Atenție. Defect la {n}. {t}.',
+    'notif.speak_trip': 'Atenție. {n} s-a oprit.',
     'ed.drag_hint': 'Sfat: trage modulele ca să le reordonezi sau să le muți în alt rând (pe ecrane tactile folosește butoanele ◀ ▶ și ↑ ↓ rând). Adaugă un capac gol ca să lași un spațiu.',
     'ed.to_prev_row': 'Mută în rândul de sus', 'ed.to_next_row': 'Mută în rândul de jos', 'ed.row_short': 'rând',
     'ed.dev.fill_missing': 'Completează entitățile lipsă din acest dispozitiv', 'ed.dev.detected': 'Dispozitiv detectat: {name}', 'ed.dev.missing': 'Negăsite pe acest dispozitiv: {list}',
@@ -186,6 +270,48 @@ const I18N = {
     'fault.generic': 'Défaut', 'fault.code': 'Erreur {c}',
     'ed.device': 'Appareil – remplir automatiquement les entités', 'ed.device_ph': 'Tapez pour chercher un appareil…', 'ed.dev.overwrite': 'Remplir à nouveau (écraser)',
     'ed.dev.loading': 'Chargement des appareils…', 'ed.dev.unavailable': 'Remplissage automatique indisponible : Home Assistant n\u2019a pas fourni le registre des appareils.',
+    'ed.sensor_tap': 'Au clic sur une valeur (LCD)',
+    'ed.sensor_tap.more': 'Ouvrir les détails du capteur (graphique d’historique)',
+    'ed.sensor_tap.history': 'Ouvrir la page Historique',
+    'ed.sensor_tap.none': 'Aucune action',
+    'ed.sensor_tap_mod': 'Au clic sur une valeur (module)',
+    'ed.notify': 'Notifications',
+    'ed.notify.hint': 'La carte ne peut pas envoyer de notifications seule – elle ne s’exécute que lorsqu’un tableau de bord est ouvert. Cette section crée une automatisation Home Assistant exécutée sur le serveur, qui vous prévient même lorsqu’aucun tableau de bord n’est ouvert.',
+    'ed.notify.on_fault': 'Notifier quand un capteur de défaut signale un défaut',
+    'ed.notify.on_trip': 'Notifier quand un disjoncteur se coupe',
+    'ed.notify.persistent': 'Notification persistante dans Home Assistant',
+    'ed.notify.critical': 'Alerte critique sur les téléphones (alerte critique iOS / canal d’alarme Android)',
+    'ed.notify.services': 'Services de notification – téléphones (iOS/Android), Alexa Media Player, HASS.Agent…',
+    'ed.notify.speakers': 'Enceintes – Google Nest, Sonos… (message vocal)',
+    'ed.notify.tts': 'Moteur TTS pour les enceintes',
+    'ed.notify.title': 'Titre (modèle facultatif)',
+    'ed.notify.message': 'Message (modèle facultatif)',
+    'ed.notify.filter': 'Filtrer…',
+    'ed.notify.none_found': 'Rien trouvé',
+    'ed.notify.create': 'Créer / mettre à jour l’automatisation',
+    'ed.notify.copy': 'Copier le YAML',
+    'ed.notify.remove': 'Supprimer l’automatisation',
+    'ed.notify.preview': 'Aperçu de l’automatisation (YAML)',
+    'ed.notify.status.none': 'L’automatisation n’a pas encore été créée.',
+    'ed.notify.status.ok': 'Automatisation créée et à jour ({id}).',
+    'ed.notify.status.old': 'Les réglages ont changé depuis la création de l’automatisation – appuyez sur « Créer / mettre à jour ».',
+    'ed.notify.err.targets': 'Choisissez au moins une cible : un service de notification, des enceintes avec un moteur TTS ou la notification persistante.',
+    'ed.notify.err.tts': 'Les enceintes ont besoin d’un moteur TTS.',
+    'ed.notify.err.triggers': 'Rien à surveiller : ajoutez un capteur de défaut à un module (ou activez « disjoncteur coupé » et définissez une entité de commutation).',
+    'ed.notify.confirm': 'Créer ou écraser l’automatisation « {id} » dans Home Assistant ?',
+    'ed.notify.confirm_remove': 'Supprimer l’automatisation « {id} » de Home Assistant ?',
+    'ed.notify.done': 'Automatisation enregistrée : {id}',
+    'ed.notify.removed': 'Automatisation supprimée.',
+    'ed.notify.failed': 'Impossible d’enregistrer l’automatisation : {err}. Cela nécessite un administrateur et des automatisations gérées depuis l’interface – vous pouvez utiliser « Copier le YAML ».',
+    'ed.notify.copied': 'YAML copié dans le presse-papiers.',
+    'ed.notify_mod': 'Notifications pour ce module',
+    'ed.notify_mod.same': 'Identique aux réglages de la carte',
+    'ed.notify_mod.off': 'Désactivées',
+    'notif.title_fault': 'Défaut de disjoncteur',
+    'notif.title_trip': 'Disjoncteur coupé',
+    'notif.trip_text': 'Coupé',
+    'notif.speak_fault': 'Attention. Défaut sur {n}. {t}.',
+    'notif.speak_trip': 'Attention. {n} s’est coupé.',
     'ed.drag_hint': 'Astuce : faites glisser les modules pour les réordonner ou les déplacer vers une autre rangée (sur écran tactile, utilisez les boutons ◀ ▶ et ↑ ↓ rangée). Ajoutez un obturateur pour laisser un espace.',
     'ed.to_prev_row': 'Déplacer vers la rangée précédente', 'ed.to_next_row': 'Déplacer vers la rangée suivante', 'ed.row_short': 'rangée',
     'ed.dev.fill_missing': 'Compléter les entités manquantes depuis cet appareil', 'ed.dev.detected': 'Appareil détecté : {name}', 'ed.dev.missing': 'Introuvables sur cet appareil : {list}',
@@ -329,6 +455,152 @@ function matchDeviceEntities(hass, deviceId, type) {
   return out;
 }
 
+/* ---------- notifications ----------
+ * A card only runs while a dashboard is open, so it cannot reliably notify anyone. Instead the editor GENERATES a Home Assistant
+ * automation (server side) from the card settings: it watches the fault sensors (and optionally the breaker switches) and notifies
+ * phones (notify.mobile_app_*: iOS / Android), Alexa Media Player, HASS.Agent, any notify.* service, and speakers through tts.speak
+ * (Google Nest, Sonos…). */
+const NOTIFY_DEFAULTS = { on_fault: true, on_trip: false, services: [], speakers: [], tts: '', persistent: true, critical: false };
+
+const haAtLeast = (ver, maj, min) => {
+  const m = String(ver || '').match(/^(\d+)\.(\d+)/);
+  return !m || (+m[1] > maj || (+m[1] === maj && +m[2] >= min));
+};
+const hashStr = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h.toString(16); };
+
+const yamlScalar = (x) => (typeof x === 'string' ? JSON.stringify(x) : String(x));   // JSON strings are valid YAML
+const yamlKey = (k) => (/^[A-Za-z_][A-Za-z0-9_-]*$/.test(k) ? k : JSON.stringify(k));
+const isBig = (x) => x !== null && typeof x === 'object' && (Array.isArray(x) ? x.length > 0 : Object.keys(x).length > 0);
+function toYaml(v, ind) {
+  ind = ind || 0;
+  const pad = '  '.repeat(ind);
+  if (Array.isArray(v)) {
+    return v.map((x) => {
+      if (isBig(x)) { const lines = toYaml(x, ind + 1).split('\n'); return `${pad}- ${lines[0].trimStart()}${lines.length > 1 ? '\n' + lines.slice(1).join('\n') : ''}`; }
+      return `${pad}- ${Array.isArray(x) ? '[]' : (x && typeof x === 'object') ? '{}' : yamlScalar(x)}`;
+    }).join('\n');
+  }
+  if (v && typeof v === 'object') {
+    return Object.keys(v).map((k) => {
+      const x = v[k];
+      if (isBig(x)) return `${pad}${yamlKey(k)}:\n${toYaml(x, ind + 1)}`;
+      return `${pad}${yamlKey(k)}: ${Array.isArray(x) ? '[]' : (x && typeof x === 'object') ? '{}' : yamlScalar(x)}`;
+    }).join('\n');
+  }
+  return pad + yamlScalar(v);
+}
+
+/* Jinja (Home Assistant templates) that turns the new state of the fault sensor into readable text. */
+const FAULT_TEXT_TEMPLATE = [
+  "{%- set mod = modules[trigger.entity_id] -%}",
+  "{%- if mod.kind == 'trip' -%}{{ trip_text }}",
+  "{%- else -%}",
+  "{%- set raw = (trigger.to_state.attributes.get(mod.attr) if mod.attr else trigger.to_state.state) | string -%}",
+  "{%- if mod.binary and not mod.attr -%}{{ generic }}",
+  "{%- else -%}",
+  "{%- set map = labels | combine(mod.map) -%}",
+  "{%- set ns = namespace(items=[]) -%}",
+  "{%- for p in raw.replace('[', '').replace(']', '').replace(\"'\", '').split(',') -%}",
+  "{%- set k = p | trim | lower -%}",
+  "{%- if k and k not in ok -%}",
+  "{%- if k in map -%}{%- set ns.items = ns.items + [map[k]] -%}",
+  "{%- elif k is match('^-?[0-9]+([.][0-9]+)?$') -%}{%- set ns.items = ns.items + [err_fmt | replace('{c}', k)] -%}",
+  "{%- else -%}{%- set ns.items = ns.items + [k | replace('_', ' ') | replace('-', ' ') | capitalize] -%}",
+  "{%- endif -%}",
+  "{%- endif -%}",
+  "{%- endfor -%}",
+  "{{ ns.items | join(' · ') if ns.items else generic }}",
+  "{%- endif -%}",
+  "{%- endif -%}",
+].join('\n');
+
+/** Builds the automation for the whole card: { id, automation, yaml, hash, problems[] }. */
+function buildNotifyAutomation(config, hass, lang) {
+  lang = lang || 'en';
+  const n = Object.assign({}, NOTIFY_DEFAULTS, config.notify || {});
+  const services = (n.services || []).map((x) => String(x).replace(/^notify\./, ''));
+  const speakers = n.speakers || [];
+  const id = n.automation_id || 'epc_notifications';
+  const problems = [];
+  if (!services.length && !speakers.length && !n.persistent) problems.push('targets');
+  if (speakers.length && !n.tts) problems.push('tts');
+  const modern = haAtLeast(hass && hass.config && hass.config.version, 2024, 10);
+  const L = layout(config, lang);
+  const skip = FAULT_OK.concat(['unavailable', 'unknown']);
+  const labels = {};
+  FAULT_LABELS.forEach(([ids, t]) => ids.forEach((k) => { labels[k] = t[lang] || t.en; }));
+  const modules = {}, triggers = [];
+  L.mods.forEach((m) => {
+    if (m.type === 'blank' || m.notify === false) return;
+    const name = m.name || m.entity || m.fault_sensor || '';
+    if (n.on_fault && m.fault_sensor) {
+      const binary = FAULT_BINARY.includes(String(m.fault_sensor).split('.')[0]);
+      const map = {};
+      Object.keys(m.fault_map || {}).forEach((k) => { map[String(k).toLowerCase()] = String(m.fault_map[k]); });
+      modules[m.fault_sensor] = { kind: 'fault', name, binary, attr: m.fault_attribute || '', map };
+      const t = { entity_id: m.fault_sensor };
+      if (m.fault_state !== undefined && m.fault_state !== null && m.fault_state !== '') t.to = String(m.fault_state);
+      else if (m.fault_ok !== undefined && m.fault_ok !== null && m.fault_ok !== '') {
+        t.not_to = (Array.isArray(m.fault_ok) ? m.fault_ok : String(m.fault_ok).split(',')).map((x) => String(x).trim()).filter(Boolean).concat(['unavailable', 'unknown']);
+      } else if (binary) t.to = FAULT_ON.slice();
+      else t.not_to = skip.slice();
+      triggers.push(t);
+    }
+    if (n.on_trip && m.entity) {
+      modules[m.entity] = { kind: 'trip', name, binary: true, attr: '', map: {} };
+      triggers.push({ entity_id: m.entity, from: 'on', to: 'off' });
+    }
+  });
+  if (!triggers.length) problems.push('triggers');
+
+  const call = (service, data, target) => {
+    const o = modern ? { action: service } : { service };
+    if (target) o.target = target;
+    if (data) o.data = data;
+    o.continue_on_error = true;
+    return o;
+  };
+  const tag = "epc_{{ trigger.entity_id | replace('.', '_') }}";
+  const actions = [{ variables: {
+    mod: '{{ modules[trigger.entity_id] }}',
+    name: '{{ mod.name }}',
+    text: FAULT_TEXT_TEMPLATE,
+    title: n.title || "{{ title_fault if mod.kind == 'fault' else title_trip }}",
+    message: n.message || '{{ name }}: {{ text }}',
+    speech: "{{ (speak_fault if mod.kind == 'fault' else speak_trip) | replace('{n}', name) | replace('{t}', text) }}",
+  } }];
+  if (n.persistent) actions.push(call('persistent_notification.create', { title: '{{ title }}', message: '{{ message }}', notification_id: tag }));
+  services.forEach((svc) => {
+    let data;
+    if (/^alexa_media/.test(svc)) data = { message: '{{ speech }}', data: { type: 'announce' } };
+    else if (/^mobile_app_/.test(svc)) {
+      data = { title: '{{ title }}', message: '{{ message }}', data: Object.assign({ tag },
+        n.critical ? { ttl: 0, priority: 'high', channel: 'alarm_stream', push: { sound: { name: 'default', critical: 1, volume: 1.0 }, 'interruption-level': 'critical' } } : {}) };
+    } else data = { title: '{{ title }}', message: '{{ message }}' };
+    actions.push(call(`notify.${svc}`, data));
+  });
+  if (speakers.length && n.tts) actions.push(call('tts.speak', { media_player_entity_id: speakers, message: '{{ speech }}' }, { entity_id: n.tts }));
+
+  const condition = { condition: 'template', value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}" };
+  const auto = {
+    alias: `Electrical Panel Card notifications (${id})`,
+    description: 'Generated by Electrical Panel Card. Change the card settings and press "Create / update the automation" to regenerate it.',
+  };
+  if (modern) auto.triggers = triggers.map((t) => Object.assign({ trigger: 'state' }, t));
+  else auto.trigger = triggers.map((t) => Object.assign({ platform: 'state' }, t));
+  auto[modern ? 'conditions' : 'condition'] = [condition];
+  auto.variables = {
+    modules, labels, ok: skip,
+    generic: tr(lang, 'fault.generic'), err_fmt: tr(lang, 'fault.code', { c: '{c}' }),
+    title_fault: tr(lang, 'notif.title_fault'), title_trip: tr(lang, 'notif.title_trip'), trip_text: tr(lang, 'notif.trip_text'),
+    speak_fault: tr(lang, 'notif.speak_fault'), speak_trip: tr(lang, 'notif.speak_trip'),
+  };
+  auto[modern ? 'actions' : 'action'] = actions;
+  auto.mode = 'queued';
+  auto.max = 10;
+  return { id, automation: auto, yaml: toYaml(auto), hash: hashStr(JSON.stringify(auto)), problems };
+}
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function wrapName(text, maxChars) {
@@ -450,7 +722,7 @@ function buildSvg(L, uid) {
 <linearGradient id="${id('knob')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b818c"/><stop offset="1" stop-color="#2a2d33"/></linearGradient>
 <linearGradient id="${id('fault')}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e63e00"/><stop offset=".3" stop-color="#ff6a3d"/><stop offset=".7" stop-color="#ff4500"/><stop offset="1" stop-color="#c93600"/></linearGradient>
 </defs>`);
-  a('<style>@keyframes epcpulse{0%,100%{opacity:1}50%{opacity:.5}}.blink{animation:epcpulse 1.1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.blink{animation:none}}</style>');
+  a('<style>@keyframes epcpulse{0%,100%{opacity:1}50%{opacity:.5}}.blink{animation:epcpulse 1.1s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.blink{animation:none}}.rd{fill:#fff;fill-opacity:0;cursor:pointer}.rd:hover{fill-opacity:.14}</style>');
   a(`<rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="16" fill="url(#${id('enc')})" stroke="${T.encStroke}" stroke-width="2"/>`);
   a(`<rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="10" fill="url(#${id('back')})" stroke="#000" stroke-opacity=".6" stroke-width="2"/>`);
   [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([sx, sy]) => {
@@ -464,6 +736,11 @@ function buildSvg(L, uid) {
       a(`<path d="M${tx} 26 L${tx + 18} 56 L${tx - 18} 56 Z" fill="#ffc53d" stroke="#222" stroke-width="2" stroke-linejoin="round"/><path d="M${tx + 2} 33 L${tx - 4} 45 H${tx + 2} L${tx - 1} 53 L${tx + 8} 41 H${tx + 2} Z" fill="#222"/>`);
     });
   }
+  // transparent clickable area over a reading of the LCD (opens the history of that sensor)
+  const lcdReg = (key, ent, ya, ha, xa, xb) => {
+    if (!ent) return;
+    a(`<rect class="rd" data-k="${key}"${key === 'power' ? '' : ` data-e="${esc(ent)}"`} x="${xa}" y="${ya}" width="${xb - xa}" height="${ha}" rx="2"><title>${esc(ent)}</title></rect>`);
+  };
   const term = (x, y, w) => {
     a(`<rect x="${x + 10}" y="${y}" width="${w - 20}" height="11" rx="2" fill="url(#${id('term')})" stroke="#333" stroke-width=".8"/>`);
     a(`<circle cx="${x + w / 2}" cy="${y + 5.5}" r="3.6" fill="#2a2d33"/><path d="M${x + w / 2 - 2.6} ${y + 5.5}H${x + w / 2 + 2.6}" stroke="#9aa0aa" stroke-width="1.2"/>`);
@@ -512,6 +789,15 @@ function buildSvg(L, uid) {
       a(`<text class="lt" x="${cx}" y="${ly + 57}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="ltt" fill="#ffb27f"></tspan><tspan class="ll"></tspan></text>`);
       a(`<rect x="${x + 14}" y="${ly + lh - 5}" width="${pw - 12}" height="3" rx="1.5" fill="#fff" fill-opacity=".12"/>`);
       a(`<rect class="lcdb" x="${x + 14}" y="${ly + lh - 5}" width="0" height="3" rx="1.5" fill="${COL.on}" data-maxw="${pw - 12}"/>`);
+      if ((m.sensor_tap || cfg.sensor_tap || 'more-info') !== 'none') {
+        const X1 = x + 8, X2 = x + 8 + pw, both = (u, v) => !!(u && v);
+        lcdReg('power', m.power || m.fault_sensor || m.current_sensor || m.voltage_sensor, ly, 24, X1, X2);
+        lcdReg('energy', m.energy, ly + 24, 12, X1, X2);
+        lcdReg('volt', m.voltage_sensor, ly + 36, 12, X1, both(m.voltage_sensor, m.current_sensor) ? cx : X2);
+        lcdReg('curr', m.current_sensor, ly + 36, 12, both(m.voltage_sensor, m.current_sensor) ? cx : X1, X2);
+        lcdReg('temp', m.temp_sensor, ly + 48, 12, X1, both(m.temp_sensor, m.leak_sensor) ? cx : X2);
+        lcdReg('leak', m.leak_sensor, ly + 48, 12, both(m.temp_sensor, m.leak_sensor) ? cx : X1, X2);
+      }
     } else {
       const rcdStyle = (m.type === 'rcd' || m.type === 'rcbo') && w >= 150;
       const n = m.type === 'breaker' ? Math.max(1, Math.min(m.poles, Math.floor(w / 44))) : 1;
@@ -548,6 +834,21 @@ function buildSvg(L, uid) {
         a(`<rect class="lcdb" x="${x + 14}" y="${ly + 17.5 + dy}" width="0" height="2.5" rx="1" fill="${COL.on}" data-maxw="${pw - 12}"/>`);
         if (m._hasVA) a(`<text class="lcds" x="${cx}" y="${ly + 32 + dy}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="lv"></tspan><tspan class="lc"></tspan></text>`);
         if (m._hasTL) a(`<text class="lt" x="${cx}" y="${ly + (m._hasVA ? 44 : 32) + dy}" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700"><tspan class="ltt" fill="#ffb27f"></tspan><tspan class="ll"></tspan></text>`);
+        if ((m.sensor_tap || cfg.sensor_tap || 'more-info') !== 'none') {
+          const X1 = x + 8, X2 = x + 8 + pw;
+          const ph = (m._hasVA || m._hasTL) ? 20 + dy : lh;     // power area: the whole LCD when there are no extra lines
+          lcdReg('power', m.power || m.fault_sensor || m.current_sensor || m.voltage_sensor, ly, ph, X1, X2);
+          if (m._hasVA) {
+            const both = m.voltage_sensor && m.current_sensor, yv = ly + 22 + dy;
+            lcdReg('volt', m.voltage_sensor, yv, 12, X1, both ? cx : X2);
+            lcdReg('curr', m.current_sensor, yv, 12, both ? cx : X1, X2);
+          }
+          if (m._hasTL) {
+            const both = m.temp_sensor && m.leak_sensor, yt = ly + (m._hasVA ? 35 : 23) + dy;
+            lcdReg('temp', m.temp_sensor, yt, 12, X1, both ? cx : X2);
+            lcdReg('leak', m.leak_sensor, yt, 12, both ? cx : X1, X2);
+          }
+        }
       }
     }
     const mc = Math.floor(pw / (12 * 0.58));
@@ -682,8 +983,36 @@ class ElectricalPanelCard extends HTMLElement {
       hit.addEventListener('pointerleave', clear);
       hit.addEventListener('pointercancel', clear);
       hit.addEventListener('contextmenu', (e) => e.preventDefault());
+      g.querySelectorAll('.rd').forEach((rd) => {
+        rd.addEventListener('click', (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this._openSensor(m, rd.getAttribute('data-k')); });
+      });
     });
     if (this._hass) this._update();
+  }
+
+  /** The entity a reading belongs to. While a fault is shown on the LCD, the power area belongs to the fault sensor. */
+  _sensorTarget(m, key) {
+    if (key === 'power') {
+      const fs = m.fault_sensor && this._hass && this._hass.states[m.fault_sensor];
+      if (fs && this._faultInfo(fs, m).active && this._L.cfg.fault_text !== false) return m.fault_sensor;
+      return m.power || m.current_sensor || m.voltage_sensor || m.fault_sensor || '';
+    }
+    return { volt: m.voltage_sensor, curr: m.current_sensor, temp: m.temp_sensor, leak: m.leak_sensor, energy: m.energy }[key] || '';
+  }
+
+  /** Tap on a reading: the details dialog of that sensor (it shows the history graph), or the History page. */
+  _openSensor(m, key) {
+    const id = this._sensorTarget(m, key);
+    const mode = m.sensor_tap || this._config.sensor_tap || 'more-info';
+    if (!id || !this._hass || mode === 'none') return;
+    if (mode === 'history') {
+      history.pushState(null, '', `/history?entity_id=${encodeURIComponent(id)}`);
+      window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+      return;
+    }
+    const ev = new Event('hass-more-info', { bubbles: true, composed: true });
+    ev.detail = { entityId: id };
+    this.dispatchEvent(ev);
   }
 
   async _act(m, hold) {
@@ -897,6 +1226,12 @@ input[type=text],input[type=number],select{padding:8px;border:1px solid var(--di
 textarea{padding:8px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);color:var(--primary-text-color);font-size:13px;width:100%;font-family:monospace;resize:vertical}
 input.dev{margin-top:3px}
 .devrow{margin:0 0 10px}
+.multi{margin-bottom:10px}
+.multi .lbl{font-size:12px;color:var(--secondary-text-color)}
+.multi input[type=text]{margin:4px 0}
+.multilist{max-height:150px;overflow:auto;border:1px solid var(--divider-color);border-radius:6px;padding:6px}
+.multilist label.c{padding:2px 0}
+details summary{cursor:pointer;font-size:12px;margin:6px 0}
 input[type=color]{width:100%;height:36px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);padding:2px}
 button{padding:7px 11px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer;font-size:13px}
 button:hover{border-color:var(--primary-color)}
@@ -976,6 +1311,10 @@ class ElectricalPanelCardEditor extends HTMLElement {
     const c = JSON.parse(JSON.stringify(this._config));
     c.type = c.type || 'custom:electrical-panel-card';
     ['columns', 'max'].forEach((k) => { if (c[k] === '' || c[k] === null || Number.isNaN(c[k])) delete c[k]; });
+    if (c.notify) {
+      Object.keys(c.notify).forEach((k) => { const v = c.notify[k]; if (v === '' || (Array.isArray(v) && !v.length)) delete c.notify[k]; });
+      if (!Object.keys(c.notify).length) delete c.notify;
+    }
     c.rows = c.rows.map((r) => {
       const row = { modules: r.modules.map((m) => {
         const x = {};
@@ -1065,6 +1404,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
     this._chips = {};
     root.append(el('style', { text: EDITOR_CSS }));
     root.append(this._general());
+    root.append(this._notifySection());
     root.append(el('div', { class: 'hint', text: this._t('ed.drag_hint') }));
     this._config.rows.forEach((row, ri) => root.append(this._rowBox(row, ri)));
     root.append(el('div', { class: 'hint', text: `Electrical Panel Card v${VERSION}` }));
@@ -1094,6 +1434,7 @@ class ElectricalPanelCardEditor extends HTMLElement {
       this._text(this._t('ed.columns'), c.columns, (v) => { c.columns = v; }, { number: true, min: 3, placeholder: this._t('ed.auto') }),
       this._text(this._t('ed.max'), c.max, (v) => { c.max = v; }, { number: true, placeholder: '6000' }),
       this._select(this._t('ed.display'), [{ v: 'power', t: this._t('ed.display.power') }, { v: 'current', t: this._t('ed.display.current') }], c.display || 'power', (v) => { c.display = v; this._emit(); }),
+      this._select(this._t('ed.sensor_tap'), [{ v: 'more-info', t: this._t('ed.sensor_tap.more') }, { v: 'history', t: this._t('ed.sensor_tap.history') }, { v: 'none', t: this._t('ed.sensor_tap.none') }], c.sensor_tap || 'more-info', (v) => { if (v === 'more-info') delete c.sensor_tap; else c.sensor_tap = v; this._emit(); }),
     );
     body.append(g);
     const ck = el('div', { class: 'grid' });
@@ -1351,6 +1692,118 @@ class ElectricalPanelCardEditor extends HTMLElement {
     this._emit(); this._render();
   }
 
+  /* ---------- notifications ---------- */
+  _multi(label, options, selected, cb) {
+    const box = el('div', { class: 'multi' });
+    const filter = el('input', { attrs: { type: 'text', placeholder: this._t('ed.notify.filter') } });
+    const list = el('div', { class: 'multilist' });
+    const all = [...new Set(options.concat(selected))];
+    const draw = () => {
+      list.innerHTML = '';
+      const q = filter.value.trim().toLowerCase();
+      const shown = all.filter((o) => !q || o.toLowerCase().includes(q) || selected.includes(o));
+      if (!shown.length) list.append(el('div', { class: 'hint', text: this._t('ed.notify.none_found') }));
+      shown.forEach((o) => {
+        const c = el('input', { attrs: { type: 'checkbox' } });
+        c.checked = selected.includes(o);
+        c.addEventListener('change', () => {
+          const i = selected.indexOf(o);
+          if (c.checked && i < 0) selected.push(o);
+          if (!c.checked && i >= 0) selected.splice(i, 1);
+          cb(selected.slice());
+        });
+        list.append(el('label', { class: 'c' }, c, el('span', { text: o })));
+      });
+    };
+    filter.addEventListener('input', draw);
+    draw();
+    box.append(el('span', { class: 'lbl', text: label }), filter, list);
+    return box;
+  }
+
+  _notifySection() {
+    const c = this._config, h = this._hass || {};
+    const n = Object.assign({}, NOTIFY_DEFAULTS, c.notify || {});
+    const sec = el('div', { class: 'sec' });
+    sec.append(el('h3', { on: { click: () => { this._notifyOpen = !this._notifyOpen; this._render(); } } },
+      el('span', { text: this._t('ed.notify') }), el('span', { text: this._notifyOpen ? '▾' : '▸' })));
+    if (!this._notifyOpen) return sec;
+    const body = el('div', { class: 'body' });
+    const set = (patch) => { c.notify = Object.assign({}, c.notify || {}, patch); this._emit(); };
+    body.append(el('div', { class: 'hint', text: this._t('ed.notify.hint') }));
+    body.append(el('div', { class: 'grid' },
+      this._check(this._t('ed.notify.on_fault'), n.on_fault, (v) => set({ on_fault: v })),
+      this._check(this._t('ed.notify.on_trip'), n.on_trip, (v) => set({ on_trip: v })),
+      this._check(this._t('ed.notify.persistent'), n.persistent, (v) => set({ persistent: v })),
+      this._check(this._t('ed.notify.critical'), n.critical, (v) => set({ critical: v }))));
+    const services = Object.keys((h.services && h.services.notify) || {}).filter((x) => !['send_message', 'persistent_notification'].includes(x)).map((x) => `notify.${x}`).sort();
+    const players = Object.keys(h.states || {}).filter((k) => k.startsWith('media_player.')).sort();
+    const engines = Object.keys(h.states || {}).filter((k) => k.startsWith('tts.')).sort();
+    body.append(this._multi(this._t('ed.notify.services'), services, (n.services || []).map((x) => (x.startsWith('notify.') ? x : `notify.${x}`)), (v) => set({ services: v })));
+    body.append(this._multi(this._t('ed.notify.speakers'), players, (n.speakers || []).slice(), (v) => set({ speakers: v })));
+    body.append(el('div', { class: 'grid' },
+      this._select(this._t('ed.notify.tts'), [{ v: '', t: '—' }].concat([...new Set(engines.concat(n.tts ? [n.tts] : []))].map((e) => ({ v: e, t: e }))), n.tts || '', (v) => set({ tts: v })),
+      this._text(this._t('ed.notify.title'), n.title, (v) => set({ title: v })),
+      this._text(this._t('ed.notify.message'), n.message, (v) => set({ message: v }))));
+
+    const cfg = this._clean();
+    const built = buildNotifyAutomation(cfg, h, this._lang);
+    const msg = el('div', { class: 'hint' });
+    const problem = { targets: 'ed.notify.err.targets', tts: 'ed.notify.err.tts', triggers: 'ed.notify.err.triggers' };
+    const lines = built.problems.map((x) => this._t(problem[x]));
+    if (c.notify && c.notify.automation_id) lines.push(this._t(built.hash === c.notify.automation_hash ? 'ed.notify.status.ok' : 'ed.notify.status.old', { id: c.notify.automation_id }));
+    else lines.push(this._t('ed.notify.status.none'));
+    if (this._notifyMsg) { lines.push(this._notifyMsg); this._notifyMsg = ''; }
+    msg.textContent = lines.join('\n');
+    const area = el('textarea', { attrs: { rows: 12, readonly: 'readonly' } });
+    area.value = built.yaml;
+
+    const create = async () => {
+      if (!h.callApi) return;
+      const id = (c.notify && c.notify.automation_id) || `epc_${Math.random().toString(36).slice(2, 8)}`;
+      const cfg2 = this._clean();
+      cfg2.notify = Object.assign({}, cfg2.notify || {}, { automation_id: id });
+      const b = buildNotifyAutomation(cfg2, h, this._lang);
+      if (b.problems.length) return;
+      if (!window.confirm(this._t('ed.notify.confirm', { id }))) return;
+      try {
+        await h.callApi('POST', `config/automation/config/${id}`, b.automation);
+        await h.callService('automation', 'reload');
+        c.notify = Object.assign({}, c.notify || {}, { automation_id: id, automation_hash: b.hash });
+        this._emit();
+        this._notifyMsg = this._t('ed.notify.done', { id });
+      } catch (err) {
+        this._notifyMsg = this._t('ed.notify.failed', { err: (err && (err.message || (err.body && err.body.message))) || String(err) });
+      }
+      this._render();
+    };
+    const remove = async () => {
+      const id = c.notify && c.notify.automation_id;
+      if (!id || !h.callApi || !window.confirm(this._t('ed.notify.confirm_remove', { id }))) return;
+      try {
+        await h.callApi('DELETE', `config/automation/config/${id}`);
+        await h.callService('automation', 'reload');
+        delete c.notify.automation_id; delete c.notify.automation_hash;
+        this._emit();
+        this._notifyMsg = this._t('ed.notify.removed');
+      } catch (err) {
+        this._notifyMsg = this._t('ed.notify.failed', { err: (err && (err.message || (err.body && err.body.message))) || String(err) });
+      }
+      this._render();
+    };
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(built.yaml); } catch (e) { area.select(); try { document.execCommand('copy'); } catch (x) { /* ignore */ } }
+      msg.textContent = this._t('ed.notify.copied');
+    };
+    const bar = el('div', { class: 'bar' },
+      el('button', { class: 'p', text: this._t('ed.notify.create'), on: { click: create } }),
+      el('button', { text: this._t('ed.notify.copy'), on: { click: copy } }));
+    if (c.notify && c.notify.automation_id) bar.append(el('button', { class: 'd', text: this._t('ed.notify.remove'), on: { click: remove } }));
+    body.append(msg, bar, el('details', {}, el('summary', { text: this._t('ed.notify.preview') }), area));
+    sec.append(body);
+    return sec;
+  }
+
   _moveRow(ri, d) {
     const rows = this._config.rows, j = ri + d;
     if (j < 0 || j >= rows.length) return;
@@ -1447,6 +1900,10 @@ class ElectricalPanelCardEditor extends HTMLElement {
     gc.append(this._text(this._t('ed.fault_ok'), Array.isArray(m.fault_ok) ? m.fault_ok.join(', ') : m.fault_ok, (v) => { m.fault_ok = v; }, { placeholder: 'normal, ok, 0' }));
     gc.append(this._text(this._t('ed.fault_attr'), m.fault_attribute, (v) => { m.fault_attribute = v; }, { placeholder: 'fault' }));
     gc.append(this._map(this._t('ed.fault_map'), m.fault_map, (v) => { m.fault_map = v; }));
+    gc.append(this._select(this._t('ed.notify_mod'), [{ v: '', t: this._t('ed.notify_mod.same') }, { v: 'off', t: this._t('ed.notify_mod.off') }], m.notify === false ? 'off' : '',
+      (v) => { if (v === 'off') m.notify = false; else delete m.notify; this._emit(); }));
+    gc.append(this._select(this._t('ed.sensor_tap_mod'), [{ v: '', t: this._t('ed.same_general') }, { v: 'more-info', t: this._t('ed.sensor_tap.more') }, { v: 'history', t: this._t('ed.sensor_tap.history') }, { v: 'none', t: this._t('ed.sensor_tap.none') }], m.sensor_tap || '',
+      (v) => { if (v) m.sensor_tap = v; else delete m.sensor_tap; this._emit(); }));
     gc.append(this._select(this._t('ed.fault_blink_mod'), [{ v: '', t: this._t('ed.same_general') }, { v: 'true', t: this._t('ed.blink.yes') }, { v: 'false', t: this._t('ed.blink.no') }],
       m.fault_blink === undefined || m.fault_blink === '' ? '' : String(m.fault_blink),
       (v) => { if (v === '') delete m.fault_blink; else m.fault_blink = (v === 'true'); this._emit(); }));
@@ -1496,4 +1953,4 @@ if (typeof customElements !== 'undefined') {
     });
   }
 }
-if (typeof module !== 'undefined') module.exports = { layout, buildSvg, resolveModule, MODELS, tr, pickLang, I18N, VERSION, matchDeviceEntities };
+if (typeof module !== 'undefined') module.exports = { layout, buildSvg, resolveModule, MODELS, tr, pickLang, I18N, VERSION, matchDeviceEntities, buildNotifyAutomation, toYaml };

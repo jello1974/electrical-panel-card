@@ -23,6 +23,8 @@ A realistic **electrical panel** card for Home Assistant. Your breakers, RCDs, m
 - 📟 **LCD per module**: power (W / kW) or current (A), plus a usage bar that turns yellow / red.
 - ⚡ **Optional sensors** per module: voltage, current, temperature and leakage current — shown only when set.
 - 🚨 **Fault indication**: with a fault sensor the breaker turns **OrangeRed** with a warning badge, the LCD shows a readable error message (known codes are translated; add your own), with optional blinking.
+- 📈 **History in one tap**: tap a reading on the LCD (power, voltage, current, temperature, leakage, energy, or the fault message) to open that sensor's details with its history graph – or the History page.
+- 🔔 **Notifications**: the editor generates a Home Assistant automation that notifies phones (iOS / Android), Alexa Media Player, HASS.Agent, any `notify.*` service and speakers (Google Nest, Sonos…) when a breaker reports a fault or switches off.
 - 🔎 **Auto-fill from a device**: pick a Home Assistant device in the editor and the switch, power, voltage, current, temperature, leakage and fault entities are filled in for you.
 - 🧮 **Automatic limits**: max power is computed from *voltage × current rating* (×√3 for 3-phase) — or set your own thresholds.
 - 🛡️ **Safety**: optional confirmation dialog before switching (globally or per breaker), read-only mode, long-press for details.
@@ -121,6 +123,7 @@ rows:
 | `display` | `power` | LCD mode: `power` (W/kW) or `current` (A). |
 | `show_title` | `true` | Show the title plate. |
 | `show_ducts` | `true` | Draw cable ducts between rails. |
+| `sensor_tap` | `more-info` | What a tap on an LCD reading does: `more-info` (details dialog with the history graph), `history` (opens the History page for that sensor) or `none`. |
 | `show_lcd` | `true` | Show the LCD window on each module. |
 | `show_ratings` | `true` | Show the rating text (e.g. `C16`). |
 | `fill_blanks` | `true` | Fill incomplete rails with blank covers. |
@@ -163,7 +166,9 @@ rows:
 | `fault_attribute` | Read the fault code(s) from this attribute instead of the state. |
 | `fault_map` | Your own messages: `{ '4': Overload, short_circuit_alarm: Short circuit }`. |
 | `fault_blink` | `true` / `false` – override the card-level blinking. |
+| `notify` | `false` – no notifications for this module. |
 | `display` | Override the LCD mode for this module. |
+| `sensor_tap` | Override what a tap on a reading does for this module (`more-info`, `history`, `none`). |
 | `handle_color` | Lever colour (hex). |
 | `tap_action` | `toggle` (default), `more-info` or `none`. |
 | `confirm` | `true` / `false` – override the card-level confirmation. |
@@ -197,6 +202,41 @@ rows:
 - **Message**: your `fault_map` first, then built-in translations of common codes (e.g. `short_circuit_alarm`, `overload_alarm`, `ov_cr`, `leakagecurr_alarm`, `miss_phase_alarm` – EN/RO/FR), then a numeric code as “Error N”, otherwise the code itself, prettified. Several codes (comma-separated or in `fault_attribute`) are joined with “·”. The tooltip shows the raw code.
 - Without a power sensor, **1P/2P** modules compute power as *voltage sensor × current sensor*.
 - Rows where any module has extra sensors get a taller LCD; content is vertically centred.
+
+## History of a reading
+
+Tap a value on the LCD and the card opens the history of **that** sensor:
+
+- the power line → the consumption sensor (while a fault is shown on the LCD, the fault sensor);
+- voltage and current → their sensors (left and right half of the line); temperature and leakage → the same, on the next line;
+- the energy line of a meter → the energy sensor.
+
+By default this opens the sensor's details dialog, which starts with the history graph. Set `sensor_tap: history` to go to the History page instead, or `none` to turn it off (card level, or per module). Hovering a reading highlights it. Tapping the lever or the name plate still switches the breaker (long press: details of the switch), and `readonly` does not affect readings.
+
+## Notifications
+
+A card only runs while a dashboard is open, so it cannot reliably notify you. Instead, the editor (**Notifications** section) **generates a Home Assistant automation** that runs on the server and notifies you even when no dashboard is open.
+
+1. Open **Notifications**, choose what to watch – **a fault sensor reports a fault** and, optionally, **a breaker switches off** – and where to send:
+   - **Notify services**: any `notify.*` service – phones (`notify.mobile_app_…`, iOS and Android), Alexa Media Player (`notify.alexa_media_…`, spoken as an announcement), HASS.Agent, …
+   - **Speakers**: Google Nest, Sonos or any `media_player`, together with a **TTS engine** (uses `tts.speak`).
+   - **Persistent notification** in Home Assistant, and **Critical alert** for phones (iOS critical alert, Android alarm channel).
+2. Press **Create / update the automation** (needs an administrator). The card writes an automation called *Electrical Panel Card notifications (…)* and reloads the automations. After changing the card, press the button again – the editor tells you when the automation is out of date. **Copy YAML** gives you the automation to paste yourself, **Remove the automation** deletes it.
+3. On a module you can switch the notifications off (**Notifications for this module → Off**, `notify: false`).
+
+The message names the breaker and the fault: known codes are translated and your `fault_map` is used; several codes are joined with “·”. Changes coming from `unavailable` / `unknown` (for example after a restart) never notify.
+
+| Option (`notify:` on the card) | Default | Description |
+|---|---|---|
+| `on_fault` | `true` | Notify when a module's fault sensor reports a fault. |
+| `on_trip` | `false` | Notify when a module's switch goes from `on` to `off` (this also happens when you switch it off yourself). |
+| `services` | `[]` | Notify services, e.g. `notify.mobile_app_iphone`, `notify.alexa_media_echo`. |
+| `speakers` | `[]` | `media_player` entities that speak the message (needs `tts`). |
+| `tts` | – | `tts.*` entity used for the speakers. |
+| `persistent` | `true` | Also create a persistent notification. |
+| `critical` | `false` | iOS critical alert / Android alarm channel on `notify.mobile_app_*`. |
+| `title`, `message` | – | Optional templates; variables `name` and `text` are available. |
+| `automation_id`, `automation_hash` | – | Written by the editor. |
 
 ## Troubleshooting
 

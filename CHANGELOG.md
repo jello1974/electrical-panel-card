@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.12
+- **History in one tap**: the readings on the LCD are now clickable – power, voltage, current, temperature, leakage current, meter energy, and (while a fault is displayed) the fault sensor. A tap opens the details dialog of that sensor, which starts with its history graph.
+- New option `sensor_tap` (card level, overridable per module): `more-info` (default), `history` (opens the History page for the sensor) or `none`. Editor selects included (EN / RO / FR).
+- Clickable areas follow the layout of the LCD (no overlaps, nothing outside the display); hovering a reading highlights it. Switching the breaker is unchanged.
+
+## 1.0.11
+- **Notifications**: new *Notifications* section in the editor. Because a card only runs while a dashboard is open, it **generates a Home Assistant automation** (server side) that notifies when a fault sensor reports a fault and, optionally, when a breaker switches off.
+- Targets: any `notify.*` service (phones `notify.mobile_app_*` for iOS / Android, Alexa Media Player as an announcement, HASS.Agent, …), speakers through `tts.speak` (Google Nest, Sonos, …) and a persistent notification. Optional critical alert (iOS critical alert / Android alarm channel).
+- Messages name the breaker and the fault (known codes translated EN / RO / FR, `fault_map` respected, several codes joined). Changes from `unavailable` / `unknown` never notify.
+- *Create / update*, *Copy YAML* and *Remove* buttons; the editor shows whether the automation is up to date. Per-module switch to turn notifications off (`notify: false`).
+- Works with the old and the new (2024.10+) automation syntax.
+
 ## 1.0.10
 - **Drag & drop in the editor**: drag a module to another position or to another row (blue marker shows the drop position; dropping on an empty area of a row puts it at the end, so empty rows work too). The selection follows the moved module and all its settings are kept.
 - New buttons **↑ row / ↓ row** (and the existing ◀ ▶) for touch screens, where browser drag & drop is not available. Keyboard: Enter / Space selects a module.

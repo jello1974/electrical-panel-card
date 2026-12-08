@@ -23,6 +23,8 @@ Card pentru Home Assistant care desenează un **tablou electric realist**: sigur
 - 📟 **LCD pe fiecare modul**: putere (W / kW) sau curent (A), plus o bară de încărcare care devine galbenă / roșie.
 - ⚡ **Senzori opționali** pe modul: tensiune, curent, temperatură și curent de scurgere — apar doar dacă sunt setați.
 - 🚨 **Indicare defect**: cu un senzor de defect, siguranța devine **OrangeRed** cu un triunghi de avertizare, LCD-ul afișează un mesaj de eroare ușor de înțeles (codurile cunoscute sunt traduse; le poți adăuga pe ale tale), cu pâlpâire opțională.
+- 📈 **Istoric dintr-o atingere**: atingi o valoare din LCD (consum, tensiune, curent, temperatură, scurgere, energie sau mesajul de defect) și se deschide senzorul respectiv cu graficul istoric – sau pagina Istoric.
+- 🔔 **Notificări**: editorul generează o automatizare Home Assistant care anunță telefoane (iOS / Android), Alexa Media Player, HASS.Agent, orice serviciu `notify.*` și boxe (Google Nest, Sonos…) când o siguranță raportează un defect sau se oprește.
 - 🔎 **Completare automată dintr-un dispozitiv**: alegi un dispozitiv Home Assistant în editor, iar entitățile de comutare, putere, tensiune, curent, temperatură, scurgere și defect se completează singure.
 - 🧮 **Limite automate**: puterea maximă se calculează din *tensiune × amperaj* (×√3 la trifazat) — sau îți setezi propriile praguri.
 - 🛡️ **Siguranță**: fereastră de confirmare înainte de comutare (global sau per siguranță), mod doar citire, apăsare lungă pentru detalii.
@@ -121,6 +123,7 @@ rows:
 | `display` | `power` | Mod LCD: `power` (W/kW) sau `current` (A). |
 | `show_title` | `true` | Afișează placa cu titlul. |
 | `show_ducts` | `true` | Desenează canalele de cabluri între șine. |
+| `sensor_tap` | `more-info` | Ce face atingerea unei valori din LCD: `more-info` (fereastra de detalii cu graficul istoric), `history` (deschide pagina Istoric pentru senzor) sau `none`. |
 | `show_lcd` | `true` | Afișează fereastra LCD pe fiecare modul. |
 | `show_ratings` | `true` | Afișează amperajul (ex. `C16`). |
 | `fill_blanks` | `true` | Completează șinele incomplete cu capace goale. |
@@ -163,7 +166,9 @@ rows:
 | `fault_attribute` | Citește codul/codurile de defect din acest atribut, nu din stare. |
 | `fault_map` | Mesajele tale: `{ '4': Suprasarcină, short_circuit_alarm: Scurtcircuit }`. |
 | `fault_blink` | `true` / `false` – suprascrie pâlpâirea de la nivel de card. |
+| `notify` | `false` – fără notificări pentru acest modul. |
 | `display` | Suprascrie modul LCD pentru acest modul. |
+| `sensor_tap` | Suprascrie ce face atingerea unei valori pentru acest modul (`more-info`, `history`, `none`). |
 | `handle_color` | Culoarea manetei (hex). |
 | `tap_action` | `toggle` (implicit), `more-info` sau `none`. |
 | `confirm` | `true` / `false` – suprascrie confirmarea de la nivel de card. |
@@ -197,6 +202,41 @@ rows:
 - **Mesajul**: întâi `fault_map` al tău, apoi traduceri integrate pentru coduri uzuale (ex. `short_circuit_alarm`, `overload_alarm`, `ov_cr`, `leakagecurr_alarm`, `miss_phase_alarm` – EN/RO/FR), apoi un cod numeric ca „Eroare N”, altfel codul însuși, curățat. Mai multe coduri (separate prin virgulă sau în `fault_attribute`) se unesc cu „·”. Tooltip-ul arată codul brut.
 - Fără senzor de putere, modulele **1P/2P** calculează puterea ca *senzor tensiune × senzor curent*.
 - Rândurile în care cel puțin un modul are senzori suplimentari au LCD mai înalt; conținutul se centrează vertical.
+
+## Istoricul unei valori
+
+Atinge o valoare din LCD și cardul deschide istoricul **acelui** senzor:
+
+- rândul de consum → senzorul de consum (cât timp pe LCD se vede un defect, senzorul de defect);
+- tensiune și curent → senzorii lor (jumătatea stângă și dreaptă a rândului); temperatură și scurgere → la fel, pe rândul următor;
+- rândul de energie al unui contor → senzorul de energie.
+
+Implicit se deschide fereastra de detalii a senzorului, care începe cu graficul istoric. Cu `sensor_tap: history` se deschide în schimb pagina Istoric, iar cu `none` se dezactivează (la nivel de card sau pe modul). Valoarea peste care treci cu mouse-ul se luminează. Atingerea manetei sau a plăcuței cu nume comută în continuare siguranța (apăsare lungă: detaliile comutatorului), iar `readonly` nu afectează valorile.
+
+## Notificări
+
+Un card rulează doar cât timp un tablou de bord e deschis, deci nu te poate anunța fiabil. De aceea editorul (secțiunea **Notificări**) **generează o automatizare Home Assistant** care rulează pe server și te anunță chiar dacă niciun tablou de bord nu e deschis.
+
+1. Deschide **Notificări**, alege ce urmărești – **un senzor de defect raportează un defect** și, opțional, **o siguranță se oprește** – și unde se trimite:
+   - **Servicii de notificare**: orice serviciu `notify.*` – telefoane (`notify.mobile_app_…`, iOS și Android), Alexa Media Player (`notify.alexa_media_…`, rostit ca anunț), HASS.Agent, …
+   - **Boxe**: Google Nest, Sonos sau orice `media_player`, împreună cu un **motor TTS** (folosește `tts.speak`).
+   - **Notificare persistentă** în Home Assistant și **Alertă critică** pentru telefoane (iOS critical alert, canal de alarmă Android).
+2. Apasă **Creează / actualizează automatizarea** (necesită administrator). Cardul scrie o automatizare numită *Electrical Panel Card notifications (…)* și reîncarcă automatizările. După ce schimbi cardul, apasă din nou butonul – editorul îți spune când automatizarea e depășită. **Copiază YAML** îți dă automatizarea ca s-o lipești singur, **Șterge automatizarea** o elimină.
+3. Pe un modul poți opri notificările (**Notificări pentru acest modul → Oprite**, `notify: false`).
+
+Mesajul spune care siguranță are ce defect: codurile cunoscute sunt traduse și se folosește `fault_map` al tău; mai multe coduri se unesc cu „·”. Schimbările care vin din `unavailable` / `unknown` (de exemplu după o repornire) nu trimit niciodată notificări.
+
+| Opțiune (`notify:` pe card) | Implicit | Descriere |
+|---|---|---|
+| `on_fault` | `true` | Notifică când senzorul de defect al unui modul raportează un defect. |
+| `on_trip` | `false` | Notifică când comutatorul unui modul trece din `on` în `off` (se întâmplă și când îl oprești tu). |
+| `services` | `[]` | Servicii de notificare, ex. `notify.mobile_app_iphone`, `notify.alexa_media_echo`. |
+| `speakers` | `[]` | Entități `media_player` care rostesc mesajul (necesită `tts`). |
+| `tts` | – | Entitatea `tts.*` folosită pentru boxe. |
+| `persistent` | `true` | Creează și o notificare persistentă. |
+| `critical` | `false` | iOS critical alert / canal de alarmă Android pe `notify.mobile_app_*`. |
+| `title`, `message` | – | Șabloane opționale; variabilele `name` și `text` sunt disponibile. |
+| `automation_id`, `automation_hash` | – | Scrise de editor. |
 
 ## Depanare
 
